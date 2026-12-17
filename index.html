@@ -1,4 +1,4 @@
-<!-- File: /ant_colony_web/index.html | Version: 2.6.0 -->
+<!-- File: /ant_colony_web/index.html | Version: 2.9.0 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="./manifest.json">
-    <title>Ant Colony Sim v2.6.0</title>
+    <title>Ant Colony Sim v2.9.0</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
         body {
@@ -45,13 +45,46 @@
         }
         .badge.pause { background: #4f3d28; color: #ffe3a8; min-width: 24px; text-align: center; }
         .badge.pause.paused { background: #8c342b; color: #fff; }
-        .badge.speed { background: #3b4d6b; color: #dce9ff; min-width: 38px; text-align: center; }
+        .badge.speed { background: #3b4d6b; color: #dce9ff; min-width: 34px; text-align: center; }
         .badge.mute { background: #4a3d33; color: #f0e4d5; }
         .badge.help { background: #5a4626; color: #ffe7a3; font-weight: 700; padding: 3px 6px; }
         .stat { white-space: nowrap; }
         .stat span { color: #f5cc47; font-weight: 700; }
         #canvas-wrap { flex: 1; position: relative; overflow: hidden; }
         canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+        #stage-pill {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            background: rgba(24, 19, 15, 0.88);
+            border: 1px solid #4e4237;
+            color: #f0e2c8;
+            padding: 4px 8px;
+            border-radius: 7px;
+            font-size: 10.5px;
+            font-weight: 600;
+            z-index: 18;
+            pointer-events: none;
+        }
+        #stage-pill span { color: #7ee36f; }
+        #season-pill {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: rgba(24, 19, 15, 0.88);
+            border: 1px solid #4e4237;
+            color: #f0e2c8;
+            padding: 4px 8px;
+            border-radius: 7px;
+            font-size: 10.5px;
+            font-weight: 700;
+            z-index: 18;
+            cursor: pointer;
+        }
+        #season-pill.winter { border-color: #7cc4ff; color: #d8efff; background: rgba(25, 42, 62, 0.92); }
+        #season-pill.autumn { border-color: #e08d45; color: #ffd7b0; }
+        #season-pill.summer { border-color: #f5cc47; color: #fff0b8; }
+        #season-pill.spring { border-color: #7ee36f; color: #d8ffd1; }
         #zoom-reset {
             position: absolute;
             top: 10px;
@@ -89,7 +122,7 @@
             position: absolute;
             top: 10px;
             left: 10px;
-            background: rgba(20, 17, 15, 0.84);
+            background: rgba(20, 17, 15, 0.86);
             border: 1px solid #4a4037;
             color: #ece4d8;
             padding: 5px 9px;
@@ -132,26 +165,26 @@
         .modal {
             position: fixed;
             inset: 0;
-            background: rgba(15, 12, 10, 0.94);
+            background: rgba(15, 12, 10, 0.95);
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: flex-start;
             align-items: center;
-            padding: 16px;
+            padding: 18px 14px 28px 14px;
             z-index: 50;
             overflow-y: auto;
         }
         .modal.hidden { display: none; }
-        .modal h1 { font-size: 19px; margin-bottom: 5px; color: #f5cc47; text-align: center; }
-        .modal p { font-size: 11.5px; color: #bfb4a3; margin-bottom: 10px; text-align: center; max-width: 340px; line-height: 1.35; }
+        .modal h1 { font-size: 18px; margin-bottom: 4px; color: #f5cc47; text-align: center; }
+        .modal p { font-size: 11px; color: #bfb4a3; margin-bottom: 10px; text-align: center; max-width: 350px; line-height: 1.35; }
         .species-card {
             width: 100%;
-            max-width: 360px;
+            max-width: 370px;
             background: #27211c;
             border: 1px solid #4a3f35;
-            border-radius: 12px;
-            padding: 11px 13px;
-            margin-bottom: 8px;
+            border-radius: 11px;
+            padding: 9px 12px;
+            margin-bottom: 7px;
             cursor: pointer;
         }
         .species-card.featured {
@@ -159,15 +192,15 @@
             background: #2c241b;
         }
         .species-card:active { transform: scale(0.98); border-color: #7ee36f; }
-        .species-title { font-size: 14.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
-        .species-tag { font-size: 10.5px; font-weight: 600; opacity: 0.9; }
-        .species-desc { font-size: 11px; color: #c7bdb0; margin-top: 3px; line-height: 1.38; }
+        .species-title { font-size: 13.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .species-tag { font-size: 9.5px; font-weight: 600; opacity: 0.92; padding: 2px 5px; border-radius: 4px; background: rgba(255,255,255,0.09); white-space: nowrap; }
+        .species-desc { font-size: 10.6px; color: #c7bdb0; margin-top: 3px; line-height: 1.36; }
         .stats-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 8px;
             width: 100%;
-            max-width: 320px;
+            max-width: 325px;
             margin-bottom: 10px;
         }
         .stat-box {
@@ -177,11 +210,11 @@
             padding: 8px;
             text-align: center;
         }
-        .stat-box .val { font-size: 16px; font-weight: 700; color: #7ee36f; }
-        .stat-box .lbl { font-size: 10.5px; color: #bfb4a3; margin-top: 2px; }
+        .stat-box .val { font-size: 14px; font-weight: 700; color: #7ee36f; }
+        .stat-box .lbl { font-size: 10px; color: #bfb4a3; margin-top: 2px; }
         .speed-panel {
             width: 100%;
-            max-width: 320px;
+            max-width: 325px;
             background: #241e19;
             border: 1px solid #4a3f35;
             border-radius: 10px;
@@ -196,10 +229,7 @@
             display: flex;
             justify-content: space-between;
         }
-        .speed-row {
-            display: flex;
-            gap: 5px;
-        }
+        .speed-row { display: flex; gap: 5px; }
         .spd-pill {
             flex: 1;
             padding: 7px 2px;
@@ -212,20 +242,16 @@
             cursor: pointer;
             text-align: center;
         }
-        .spd-pill.active {
-            background: #3b5e8a;
-            border-color: #8cc4ff;
-            color: #fff;
-        }
+        .spd-pill.active { background: #3b5e8a; border-color: #8cc4ff; color: #fff; }
         .help-list {
             width: 100%;
-            max-width: 350px;
+            max-width: 355px;
             background: #241e19;
             border: 1px solid #4a3f35;
             border-radius: 10px;
             padding: 12px;
             margin-bottom: 12px;
-            font-size: 11.8px;
+            font-size: 11.4px;
             line-height: 1.42;
             color: #e6ddd0;
         }
@@ -233,30 +259,31 @@
         .help-list b { color: #f5cc47; }
         .log-action-btn {
             width: 100%;
-            max-width: 320px;
-            padding: 11px;
-            margin-bottom: 8px;
+            max-width: 325px;
+            padding: 10px;
+            margin-bottom: 7px;
             border-radius: 10px;
             border: 1px solid #52473c;
             background: #2e2721;
             color: #f3ede2;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 600;
             cursor: pointer;
         }
         .log-action-btn.primary { background: #365931; border-color: #7ee36f; }
+        .log-action-btn.flight { background: #5a4622; border-color: #f5cc47; color: #fff6d6; }
         .log-action-btn.danger { background: #5c2320; border-color: #ff6352; }
         #toast {
             position: fixed;
             bottom: 66px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(34, 58, 30, 0.95);
+            background: rgba(34, 58, 30, 0.96);
             border: 1px solid #7ee36f;
             color: #e9ffe6;
             padding: 8px 14px;
             border-radius: 8px;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 600;
             z-index: 60;
             opacity: 0;
@@ -273,12 +300,12 @@
         <div class="hud-group">
             <span class="badge" id="btn-species">Acrobat</span>
             <span class="badge pause" id="btn-pause" title="Pause / Resume">&#10074;&#10074;</span>
-            <span class="badge speed" id="btn-speed" title="Tap to change simulation speed">1x</span>
+            <span class="badge speed" id="btn-speed" title="Tap to change speed">1x</span>
             <span class="badge mute" id="btn-audio">SFX</span>
             <span class="badge help" id="btn-help">?</span>
         </div>
         <div class="hud-group">
-            <div class="stat">Ants:<span id="hud-ants">0</span></div>
+            <div class="stat">Ants:<span id="hud-ants">1</span></div>
             <div class="stat">Brood:<span id="hud-brood">0</span></div>
             <div class="stat" id="hud-food-label">Dew:<span id="hud-food">0</span></div>
         </div>
@@ -292,6 +319,8 @@
             <span><i class="leg-dot" style="background:#ff5f46;"></i>Alarm</span>
         </div>
         <div id="pause-banner">PAUSED &bull; Tap to Resume</div>
+        <div id="stage-pill">Stage: <span id="stage-text">Founding Queen</span></div>
+        <div id="season-pill" class="spring" title="Tap to advance season">Spring</div>
         <button id="zoom-reset">Reset Zoom (1.0x)</button>
     </div>
 
@@ -307,35 +336,43 @@
     <div id="toast">Saved!</div>
 
     <div id="species-modal" class="modal hidden">
-        <h1>Choose Your Ant Colony</h1>
-        <p>v2.6.0: True 60Hz delta-time pacing (fixes 120Hz fast-speed!), Pause button, and 0.25x&ndash;4x speed controls!</p>
+        <h1>Natural Ant Colony Architecture</h1>
+        <p>v2.9.0: Authentic species anatomy, real colony cross-sections, solo Founding Queens, and Summer Nuptial Flights!</p>
 
         <div class="species-card featured" data-species="acrobat">
-            <div class="species-title" style="color:#f5c556;">Acrobat Ant (Crematogaster) <span class="species-tag">Chemical &bull; Aphids</span></div>
-            <div class="species-desc">Climbs the Aphid shrub branches to milk sweet Honeydew, defends its aphids from flying Ladybugs with overhead chemical mist, and lines chambers with carton.</div>
-        </div>
-        <div class="species-card" data-species="harvester">
-            <div class="species-title" style="color:#f0a856;">Harvester Ant <span class="species-tag">Balanced</span></div>
-            <div class="species-desc">Gathers seeds into an underground Granary, carves deep tunnels, and balances workers &amp; soldiers.</div>
+            <div class="species-title" style="color:#f5c556;">Acrobat Ant (Crematogaster) <span class="species-tag">Carton &bull; Stump</span></div>
+            <div class="species-desc">Builds concentric papery carton pockets inside a hollow tree stump &amp; root bark, climbs an Aphid Shrub, flags its glossy heart-shaped gaster with chemical mist, and enters Winter Diapause.</div>
         </div>
         <div class="species-card" data-species="leafcutter">
-            <div class="species-title" style="color:#7ee36f;">Leafcutter Ant <span class="species-tag">Fungus Farmer</span></div>
-            <div class="species-desc">Harvests leaves to grow a glowing underground Fungus Garden feeding massive soldiers and workers.</div>
+            <div class="species-title" style="color:#7ee36f;">Leafcutter Ant (Atta cephalotes) <span class="species-tag">Fungus &bull; Vents</span></div>
+            <div class="species-desc">Rainforest subterranean nest with raised Ventilation Shafts, Leaf-Processing room, spongy cream Fungus Gardens, underground Refuse Pit, spiny Minims/Medias, and huge Major soldiers.</div>
+        </div>
+        <div class="species-card" data-species="harvester">
+            <div class="species-title" style="color:#f0a856;">Harvester Ant (Pogonomyrmex) <span class="species-tag">Crater &bull; Granary</span></div>
+            <div class="species-desc">Semi-claustral Queen forages starter seeds! Builds pebble-rimmed Crater, Upper Seed Granaries, Ant-Bread chamber, and deep Hibernation Galleries. Stout rust-red bearded workers.</div>
+        </div>
+        <div class="species-card" data-species="honeypot">
+            <div class="species-title" style="color:#ffcf54;">Honeypot Ant (Myrmecocystus) <span class="species-tag">Repletes &bull; Desert</span></div>
+            <div class="species-desc">Desert Gravel Turret nest with domed Replete Chambers where living storage ants hang from the ceiling with glowing golden honey gasters, plus a deep Water Storage Tunnel!</div>
+        </div>
+        <div class="species-card" data-species="carpenter">
+            <div class="species-title" style="color:#cbd6e2;">Carpenter Ant (Camponotus pennsylvanicus) <span class="species-tag">Wood-Boring</span></div>
+            <div class="species-desc">Glossy jet-black wood-boring ants with pale golden gaster hairs! Carves smooth galleries through a fallen timber log with silky pupal cocoons, Queen's Heartwood Chamber, and a Frass (sawdust) pile.</div>
         </div>
         <div class="species-card" data-species="fire">
-            <div class="species-title" style="color:#ff6352;">Fire Ant <span class="species-tag">Fast &amp; Aggressive</span></div>
-            <div class="species-desc">Rapid excavation, fast brood hatching, and fearless soldiers that overwhelm rival raids.</div>
+            <div class="species-title" style="color:#ff6352;">Fire Ant (Solenopsis invicta) <span class="species-tag">Dome &bull; Swarm</span></div>
+            <div class="species-desc">Copper-red &amp; dark-gaster subtropical ants with a tall honeycomb dome mound, fast claustral founding, polymorphic Majors, and aggressive alarm-pheromone swarming.</div>
         </div>
     </div>
 
     <div id="help-modal" class="modal hidden">
-        <h1>How to Play</h1>
+        <h1>Natural Colony Guide (v2.9.0)</h1>
         <div class="help-list">
-            <div><b>Speed &amp; Pause (NEW):</b> Tap <b>&#10074;&#10074;</b> in the top bar to pause/resume anytime (you can still zoom &amp; place food while paused). Tap the blue speed pill (<b>0.25x</b>, <b>0.5x</b>, <b>1x</b>, <b>2x</b>, <b>4x</b>) to cycle speed, or pick any speed directly inside <b>Menu</b>.</div>
-            <div><b>Acrobat Aphid Shrub &amp; Ladybugs:</b> Acrobat ants climb right up the shrub branches to milk aphids for Honeydew! Tap <b>Raid</b> near the shrub to spawn Ladybugs and watch defenders climb up to mist them.</div>
-            <div><b>Scent Overlay:</b> Tap <b>Scent</b> to reveal live pheromones: <span style="color:#4bf078;">Green = Food</span>, <span style="color:#46afff;">Blue = Trails</span>, and <span style="color:#ff5f46;">Red = Alarm</span>.</div>
-            <div><b>Food &amp; Dig:</b> Drop surface food for Foragers, or tap underground with <b>Dig</b> to guide Diggers toward new chambers.</div>
-            <div><b>Zoom &amp; Save:</b> Pinch with 2 fingers to zoom up to 3.5x; drag with 1 finger to pan. Auto-saves every 15 seconds.</div>
+            <div><b>Species-Accurate Architecture:</b> Zoom in (`1.6x+`) to see live labels on each species' authentic chambers—like <i>Acrobat Carton Pockets</i>, <i>Honeypot Replete Larders</i>, <i>Leafcutter Ventilation &amp; Fungus Gardens</i>, <i>Carpenter Wood Galleries &amp; Frass</i>, and <i>Harvester Seed Granaries &amp; Ant-Bread</i>!</div>
+            <div><b>Solo Founding Queen:</b> Every species starts with <b>1 winged Queen</b> who sheds her wings, carves her starter cell, and raises Eggs &rarr; Larvae &rarr; Pupae/Cocoons &rarr; Nanitics.</div>
+            <div><b>Nuptial Flights (NEW):</b> Mature colonies raise winged <b>Alates</b> (Princesses &amp; Drones) on warm Summer days—or tap <b>Menu &rarr; Launch Nuptial Flight</b> anytime to watch them swarm out and fly into the sky!</div>
+            <div><b>Trophallaxis &amp; Humidity Sorting:</b> Workers share golden liquid food mouth-to-mouth, and Nurses carry Pupae/Cocoons up into warm dry upper nurseries.</div>
+            <div><b>Controls:</b> Pinch to zoom up to <b>3.5x</b>, tap <b>&#10074;&#10074;</b> to pause, tap <b>0.25x&ndash;4x</b> for speed, or tap the bottom-right <b>Season</b> badge to preview Winter snow &amp; Diapause!</div>
         </div>
         <button class="log-action-btn primary" id="btn-close-help">Got It</button>
     </div>
@@ -343,10 +380,10 @@
     <div id="logs-modal" class="modal hidden">
         <h1>Colony Stats &amp; Menu</h1>
         <div class="stats-grid">
-            <div class="stat-box"><div class="val" id="st-days">1</div><div class="lbl">Colony Days</div></div>
-            <div class="stat-box"><div class="val" id="st-dug">0</div><div class="lbl">Soil Tiles Dug</div></div>
-            <div class="stat-box"><div class="val" id="st-food">0</div><div class="lbl">Food Harvested</div></div>
-            <div class="stat-box"><div class="val" id="st-raids">0</div><div class="lbl">Threats Repelled</div></div>
+            <div class="stat-box"><div class="val" id="st-days">Day 1 (Spring)</div><div class="lbl">Day &amp; Season</div></div>
+            <div class="stat-box"><div class="val" id="st-brood-detail">0E / 0L / 0P</div><div class="lbl">Eggs / Larvae / Pupae</div></div>
+            <div class="stat-box"><div class="val" id="st-special">0</div><div class="lbl" id="st-special-lbl">Alates Flown</div></div>
+            <div class="stat-box"><div class="val" id="st-troph">0</div><div class="lbl">Trophallaxis Shares</div></div>
         </div>
         <div class="speed-panel">
             <div class="speed-panel-title"><span>Simulation Speed</span><span id="menu-speed-label">1x (Normal)</span></div>
@@ -358,21 +395,21 @@
                 <button class="spd-pill" data-speed-idx="4">4x</button>
             </div>
         </div>
+        <button class="log-action-btn flight" id="btn-nuptial">Launch Nuptial Flight (Alates)</button>
         <button class="log-action-btn primary" id="btn-save-now">Save Colony Now</button>
+        <button class="log-action-btn" id="btn-next-season">Skip to Next Season</button>
         <button class="log-action-btn" id="btn-test-ping">Send Live Test Ping to Sheet</button>
         <button class="log-action-btn" id="btn-export-csv">Download Local CSV Backup</button>
-        <button class="log-action-btn danger" id="btn-clear-save">Reset Colony &amp; Clear Save</button>
+        <button class="log-action-btn danger" id="btn-clear-save">New Founding Queen (Reset)</button>
         <button class="log-action-btn" id="btn-close-logs">Close</button>
     </div>
 
 <script>
-// File: /ant_colony_web/index.html (Embedded Modular JS) | Version: 2.6.0
+// File: /ant_colony_web/index.html (Embedded Modular JS) | Version: 2.9.0
 
 const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxyFyW_ZCMF4ColDag-dkjHYlC8yAm6xltQoQ-T8uEoa1PcGRXkX4Pb7cJIbdtaG_P6Fw/exec";
-const SAVE_KEY = "bat_ant_colony_save_v260";
-const LEGACY_SAVE_KEYS = ["bat_ant_colony_save_v250", "bat_ant_colony_save_v240", "bat_ant_colony_save_v232", "bat_ant_colony_save_v231", "bat_ant_colony_save_v230", "bat_ant_colony_save_v220"];
+const SAVE_KEY = "bat_ant_colony_save_v290";
 
-/** Speed presets calibrated against a 60Hz delta-time clock (eliminates 120Hz phone double-speed!). */
 const SPEED_PRESETS = [
     { mult: 0.25, label: "0.25x", desc: "0.25x (Chill)" },
     { mult: 0.50, label: "0.5x",  desc: "0.5x (Realism)" },
@@ -380,6 +417,14 @@ const SPEED_PRESETS = [
     { mult: 2.00, label: "2x",    desc: "2x (Fast)" },
     { mult: 4.00, label: "4x",    desc: "4x (Turbo)" }
 ];
+
+const SEASONS = [
+    { key: "spring", name: "Spring", grassColor: "#477d3d", leafColor: "#4ba142", broodMult: 1.15 },
+    { key: "summer", name: "Summer", grassColor: "#3a6b32", leafColor: "#377d30", broodMult: 1.30 },
+    { key: "autumn", name: "Autumn", grassColor: "#8f6f36", leafColor: "#c96e2c", broodMult: 0.85 },
+    { key: "winter", name: "Winter", grassColor: "#cfdbe6", leafColor: "#756352", broodMult: 0.10 }
+];
+const DAYS_PER_SEASON = 3;
 
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
@@ -392,7 +437,7 @@ function showToast(msg) {
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+    t._timer = setTimeout(() => t.classList.remove("show"), 3200);
 }
 
 function lerpAngle(a, b, t) {
@@ -400,10 +445,16 @@ function lerpAngle(a, b, t) {
     return a + diff * t;
 }
 
+/** Deterministic spatial hash for rich natural soil/wood/carton texture without per-frame noise cost. */
+function tileHash(c, r) {
+    const n = Math.sin(c * 127.1 + r * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+}
+
 const SHRUB_BRANCHES = [
-    [{ x: 0, y: 0 }, { x: 0, y: -12 }, { x: -11, y: -20 }],
-    [{ x: 0, y: 0 }, { x: 0, y: -15 }, { x: 11, y: -23 }],
-    [{ x: 0, y: 0 }, { x: 0, y: -16 }, { x: 0, y: -29 }]
+    [{ x: 0, y: 0 }, { x: 0, y: -13 }, { x: -12, y: -22 }],
+    [{ x: 0, y: 0 }, { x: 0, y: -16 }, { x: 12, y: -25 }],
+    [{ x: 0, y: 0 }, { x: 0, y: -18 }, { x: 0, y: -32 }]
 ];
 
 function evalBranchPos(baseX, baseY, branchIdx, t) {
@@ -428,11 +479,11 @@ function evalBranchPos(baseX, baseY, branchIdx, t) {
 class ErrorAndChangeLogger {
     constructor(webhookUrl = "") {
         this.webhookUrl = webhookUrl;
-        this.errorLog = JSON.parse(localStorage.getItem("bat_ant_errors_v260") || "[]");
-        this.changeLog = JSON.parse(localStorage.getItem("bat_ant_changes_v260") || "[]");
+        this.errorLog = JSON.parse(localStorage.getItem("bat_ant_errors_v290") || "[]");
+        this.changeLog = JSON.parse(localStorage.getItem("bat_ant_changes_v290") || "[]");
         if (this.changeLog.length === 0) {
-            this.logChange("2.6.0", "/ant_colony_web/index.html", "Delta-Time & Speed Controls",
-                "Added 60Hz delta-time normalization (fixing 2x speed on 120Hz phones), calibrated calmer base speeds, added HUD Pause button, 0.25x-4x speed cycler, and direct Menu speed selector.");
+            this.logChange("2.9.0", "/ant_colony_web/index.html", "Natural Colony Architecture, HD Species Graphics & Nuptial Flights",
+                "Upgraded to 6 biologically distinct species (Acrobat, Leafcutter, Harvester, Honeypot, Carpenter, Fire Ant) with species-accurate ant anatomy, natural nest architectures (carton stump, ventilation/fungus gardens, crater granaries, ceiling-hanging Honeypot Repletes, wood-boring timber log + frass), textured biomes, zoom chamber labels, and Summer Nuptial Flights with soaring Alates.");
         }
         window.addEventListener("error", (e) => {
             this.logError("GlobalWindow", "HIGH", "RuntimeError", e.message, e.error ? e.error.stack : "");
@@ -450,7 +501,7 @@ class ErrorAndChangeLogger {
             status: "Open"
         };
         this.errorLog.push(entry);
-        localStorage.setItem("bat_ant_errors_v260", JSON.stringify(this.errorLog.slice(-200)));
+        localStorage.setItem("bat_ant_errors_v290", JSON.stringify(this.errorLog.slice(-200)));
         this._sendToWebhook("Error_Log", entry);
     }
 
@@ -464,7 +515,7 @@ class ErrorAndChangeLogger {
             notes: String(notes).replace(/,/g, ";")
         };
         this.changeLog.push(entry);
-        localStorage.setItem("bat_ant_changes_v260", JSON.stringify(this.changeLog.slice(-100)));
+        localStorage.setItem("bat_ant_changes_v290", JSON.stringify(this.changeLog.slice(-100)));
         this._sendToWebhook("Change_Log", entry);
     }
 
@@ -490,7 +541,7 @@ class ErrorAndChangeLogger {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `ant_colony_v260_logs_${Date.now()}.csv`;
+        a.download = `ant_colony_v290_logs_${Date.now()}.csv`;
         a.click();
         URL.revokeObjectURL(url);
     }
@@ -551,6 +602,22 @@ class SoundEngine {
         osc.stop(now + 0.08);
     }
 
+    playFlightBuzz() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(290, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.18);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+    }
+
     playClick(freq = 320) {
         if (!this.enabled || !this.ctx) return;
         const now = this.ctx.currentTime;
@@ -568,64 +635,258 @@ class SoundEngine {
 }
 
 /**
- * MODULE 3: Species Configurations (Calibrated calmer base speeds at true 60Hz reference)
+ * MODULE 3: 6 Biologically Authentic Species & Natural Nest Architecture Profiles
  */
 const SPECIES_CONFIG = {
     acrobat: {
         name: "Acrobat",
+        scientific: "Crematogaster cerasi",
         foodLabel: "Dew",
-        workerColor: "#a84a28",
-        soldierColor: "#802f14",
-        gasterColor: "#261612",
-        queenColor: "#c96834",
+        nestType: "carton_stump",        // Hollow tree stump + concentric papery carton chambers + Aphid Shrub
+        foundingMode: "claustral",
+        doesDiapause: true,
+        monomorphic: true,
+        diurnalOnly: false,
+        nocturnalForager: false,
+        spinsCocoons: false,
+        headColor: "#a84420",
+        thoraxColor: "#8f3718",
+        gasterColor: "#1a1110",
+        soldierColor: "#752810",
+        queenColor: "#b84f26",
         foodColor: "#a8f263",
+        soilPalette: [null, "#4f3a25", "#3f2c1b", "#2e1f13", "#64696e", "#876949", "#9e815f", "#66472c"],
         speed: 0.18,
         digChance: 0.25,
-        broodCost: 4,
-        soldierRatio: 0.24,
-        diggerRatio: 0.32,
+        eggInterval: 110,
+        broodDuration: 145,
+        majorUnlockAt: 999,
+        majorRatio: 0.0,
         usesFungus: false,
+        usesRepletes: false,
         heartGaster: true,
+        hasSpines: false,
+        hasBeard: false,
+        goldenSetae: false,
         chemicalDefense: true,
         tendsAphids: true,
-        usesCarton: true
-    },
-    harvester: {
-        name: "Harvester", foodLabel: "Seeds",
-        workerColor: "#d97b38", soldierColor: "#a84418", gasterColor: null, queenColor: "#ffbe55", foodColor: "#f2d04e",
-        speed: 0.16, digChance: 0.28, broodCost: 4, soldierRatio: 0.20, diggerRatio: 0.40,
-        usesFungus: false, heartGaster: false, chemicalDefense: false, tendsAphids: false, usesCarton: false
+        usesCarton: true,
+        chamberNames: { queen: "Carton Queen Cell", upper: "Dry Carton Pupae", side: "Honeydew Store", deep: "Root Shelter" }
     },
     leafcutter: {
-        name: "Leafcutter", foodLabel: "Fungus",
-        workerColor: "#b85d3b", soldierColor: "#7a2c14", gasterColor: null, queenColor: "#e69c5c", foodColor: "#5ee862",
-        speed: 0.15, digChance: 0.24, broodCost: 5, soldierRatio: 0.24, diggerRatio: 0.36,
-        usesFungus: true, heartGaster: false, chemicalDefense: false, tendsAphids: false, usesCarton: false
+        name: "Leafcutter",
+        scientific: "Atta cephalotes",
+        foodLabel: "Leaves",
+        nestType: "fungus_vents",        // Rainforest clay + Ventilation Shafts + Spongy Fungus Gardens + Deep Refuse Pit
+        foundingMode: "fungus",
+        doesDiapause: false,
+        monomorphic: false,
+        diurnalOnly: false,
+        nocturnalForager: false,
+        spinsCocoons: false,
+        headColor: "#8f3a1e",
+        thoraxColor: "#7a3017",
+        gasterColor: "#5e220f",
+        soldierColor: "#631f0c",
+        queenColor: "#9c4121",
+        foodColor: "#57d95b",
+        soilPalette: [null, "#4a3824", "#3b2a19", "#2b1d11", "#5c6064", "#6b4d32", "#7a5e42", "#523a22"],
+        speed: 0.16,
+        digChance: 0.24,
+        eggInterval: 120,
+        broodDuration: 155,
+        majorUnlockAt: 10,
+        majorRatio: 0.24,
+        usesFungus: true,
+        usesRepletes: false,
+        heartGaster: false,
+        hasSpines: true,                 // Real Atta dorsal thoracic spines & spiny huge soldier head!
+        hasBeard: false,
+        goldenSetae: false,
+        chemicalDefense: false,
+        tendsAphids: false,
+        usesCarton: false,
+        chamberNames: { queen: "Queen's Chamber", upper: "Leaf-Processing", side: "Fungus Garden", deep: "Refuse Waste Pit" }
+    },
+    harvester: {
+        name: "Harvester",
+        scientific: "Pogonomyrmex barbatus",
+        foodLabel: "Seeds",
+        nestType: "arid_crater",         // Arid grassland pebble crater + Upper Seed Granaries + Ant-Bread + Hibernation Galleries
+        foundingMode: "semi-claustral",
+        doesDiapause: true,
+        monomorphic: false,
+        diurnalOnly: true,
+        nocturnalForager: false,
+        spinsCocoons: false,
+        headColor: "#b8471f",
+        thoraxColor: "#a33c17",
+        gasterColor: "#852c10",
+        soldierColor: "#87290b",
+        queenColor: "#cc5425",
+        foodColor: "#edd061",
+        soilPalette: [null, "#85623d", "#6e4e2e", "#543a21", "#8c877c", "#9e7b52", "#a8865d", "#755331"],
+        speed: 0.17,
+        digChance: 0.28,
+        eggInterval: 120,
+        broodDuration: 155,
+        majorUnlockAt: 14,
+        majorRatio: 0.18,
+        usesFungus: false,
+        usesRepletes: false,
+        heartGaster: false,
+        hasSpines: false,
+        hasBeard: true,                  // Real Pogonomyrmex psammophore (beard hairs under head)!
+        goldenSetae: false,
+        chemicalDefense: false,
+        tendsAphids: false,
+        usesCarton: false,
+        chamberNames: { queen: "Queen's Deep Cell", upper: "Upper Granaries", side: "Ant-Bread Room", deep: "Hibernation Gallery" }
+    },
+    honeypot: {
+        name: "Honeypot",
+        scientific: "Myrmecocystus mexicanus",
+        foodLabel: "Nectar",
+        nestType: "desert_replete",      // Arid desert gravel turret + Ceiling-hanging Replete Larder + Water Storage Tunnel!
+        foundingMode: "claustral",
+        doesDiapause: false,
+        monomorphic: true,
+        diurnalOnly: false,
+        nocturnalForager: true,          // Desert Myrmecocystus mexicanus loves dusk/night foraging!
+        spinsCocoons: true,
+        headColor: "#d49844",
+        thoraxColor: "#c78732",
+        gasterColor: "#a86c20",
+        soldierColor: "#b07222",
+        queenColor: "#de9f40",
+        foodColor: "#ffd84a",
+        soilPalette: [null, "#a37b4b", "#8a6338", "#6b4b28", "#9e9689", "#ba9464", "#c29c6b", "#8f693e"],
+        speed: 0.19,
+        digChance: 0.26,
+        eggInterval: 120,
+        broodDuration: 155,
+        majorUnlockAt: 999,
+        majorRatio: 0.0,
+        usesFungus: false,
+        usesRepletes: true,              // Swollen translucent amber-gold Repletes hanging from chamber ceiling!
+        heartGaster: false,
+        hasSpines: false,
+        hasBeard: false,
+        goldenSetae: false,
+        chemicalDefense: false,
+        tendsAphids: false,
+        usesCarton: false,
+        chamberNames: { queen: "Queen's Deep Vault", upper: "Brood Nursery", side: "Replete Larder", deep: "Water Storage" }
+    },
+    carpenter: {
+        name: "Carpenter",
+        scientific: "Camponotus pennsylvanicus",
+        foodLabel: "Food",
+        nestType: "wood_log",            // Fallen timber log cross-section with wood-grain rings + smooth galleries + frass sawdust!
+        foundingMode: "claustral",
+        doesDiapause: true,
+        monomorphic: false,
+        diurnalOnly: false,
+        nocturnalForager: false,
+        spinsCocoons: true,              // Real Camponotus spins silky tan pupal cocoons!
+        headColor: "#1f1d1d",
+        thoraxColor: "#171515",
+        gasterColor: "#121111",
+        soldierColor: "#141212",
+        queenColor: "#242120",
+        foodColor: "#f2c85b",
+        soilPalette: [null, "#6e4e2d", "#5c3f22", "#472f17", "#4f4a45", "#c9ab7c", "#7d5b37", "#87633c"],
+        speed: 0.16,
+        digChance: 0.24,
+        eggInterval: 130,
+        broodDuration: 165,
+        majorUnlockAt: 10,
+        majorRatio: 0.24,
+        usesFungus: false,
+        usesRepletes: false,
+        heartGaster: false,
+        hasSpines: false,
+        hasBeard: false,
+        goldenSetae: true,               // Glossy jet-black with golden hairs/bands on gaster!
+        chemicalDefense: false,
+        tendsAphids: false,
+        usesCarton: false,
+        chamberNames: { queen: "Heartwood Chamber", upper: "Cocoon Nursery", side: "Wood Galleries", deep: "Parent Nest Core" }
     },
     fire: {
-        name: "Fire Ant", foodLabel: "Food",
-        workerColor: "#e84338", soldierColor: "#9e1108", gasterColor: null, queenColor: "#ff8866", foodColor: "#f7c954",
-        speed: 0.20, digChance: 0.36, broodCost: 3, soldierRatio: 0.34, diggerRatio: 0.32,
-        usesFungus: false, heartGaster: false, chemicalDefense: false, tendsAphids: false, usesCarton: false
+        name: "Fire Ant",
+        scientific: "Solenopsis invicta",
+        foodLabel: "Food",
+        nestType: "dome_mound",          // Tall honeycomb dome mound + dense subterranean galleries
+        foundingMode: "claustral",
+        doesDiapause: false,
+        monomorphic: false,
+        diurnalOnly: false,
+        nocturnalForager: false,
+        spinsCocoons: false,
+        headColor: "#cf3925",
+        thoraxColor: "#bd2f1c",
+        gasterColor: "#26120e",
+        soldierColor: "#9c1e10",
+        queenColor: "#de4932",
+        foodColor: "#f7c954",
+        soilPalette: [null, "#63462c", "#4d341f", "#382415", "#6e7276", "#805c3b", "#8a6847", "#5c4028"],
+        speed: 0.20,
+        digChance: 0.34,
+        eggInterval: 88,
+        broodDuration: 118,
+        majorUnlockAt: 10,
+        majorRatio: 0.30,
+        usesFungus: false,
+        usesRepletes: false,
+        heartGaster: false,
+        hasSpines: false,
+        hasBeard: false,
+        goldenSetae: false,
+        chemicalDefense: false,
+        tendsAphids: false,
+        usesCarton: false,
+        chamberNames: { queen: "Royal Chamber", upper: "Warm Pupae Dome", side: "Food Larder", deep: "Deep Galleries" }
     }
 };
 
 /**
- * MODULE 4: Soil World, Pheromone Channels, Offscreen Terrain Cache & BFS Navigation
+ * MODULE 4: Species-Authentic Textured Soil / Wood / Carton World
+ * Cells: 0=Air/Tunnel, 1=Upper Stratum, 2=Mid Stratum, 3=Deep Stratum, 4=Rock/Knot, 5=Spoil/Frass/Plug, 6=Papery Carton, 7=Bark/Timber Shell
  */
 class SoilWorld {
-    constructor(width, height, cellSize = 6) {
+    constructor(width, height, species, cellSize = 6) {
+        this.species = species;
         this.cellSize = cellSize;
         this.cols = Math.max(30, Math.floor(width / cellSize));
         this.rows = Math.max(40, Math.floor(height / cellSize));
-        this.surfaceRow = Math.floor(this.rows * 0.24);
+        this.surfaceRow = Math.floor(this.rows * 0.25);
         this.nestCol = Math.floor(this.cols / 2);
         this.queenCol = this.nestCol;
-        this.queenRow = Math.min(this.rows - 12, this.surfaceRow + 20);
+        this.queenRow = this.surfaceRow - 1;
+        this.targetFoundingRow = Math.min(this.rows - 16, this.surfaceRow + 15);
+
+        // Species-Authentic Chamber Layout Coordinates (matching natural architecture!)
+        this.pupaeCol = Math.max(8, this.nestCol - 10);
+        this.pupaeRow = Math.max(this.surfaceRow + 5, this.targetFoundingRow - 7);
+        this.pupaeCarved = false;
+
         this.granaryCol = Math.min(this.cols - 8, this.nestCol + 11);
-        this.granaryRow = Math.max(this.surfaceRow + 10, this.queenRow - 4);
+        this.granaryRow = Math.max(this.surfaceRow + 7, this.targetFoundingRow - 4);
+        this.granaryCarved = false;
+
+        // Deep specialty chamber (Water Storage for Honeypot, Refuse Pit for Leafcutter, Hibernation Gallery for Harvester, Core for Carpenter)
+        this.deepCol = Math.min(this.cols - 8, this.nestCol + 8);
+        this.deepRow = Math.min(this.rows - 7, this.targetFoundingRow + 8);
+        this.deepCarved = false;
+
+        // Secondary Ventilation Shaft column for Leafcutter
+        this.ventCol = Math.max(7, this.nestCol - 13);
+
+        this.entranceSealed = false;
         this.refuseCol = Math.max(4, this.nestCol - 22);
         this.aphidPlantCol = Math.min(this.cols - 6, this.nestCol + 17);
+        this.seasonGrassColor = SEASONS[0].grassColor;
 
         const total = this.cols * this.rows;
         this.cells = new Uint8Array(total);
@@ -635,6 +896,7 @@ class SoilWorld {
         this.alarmPher = new Float32Array(total);
 
         this.distToQueen = new Uint16Array(total);
+        this.distToPupae = new Uint16Array(total);
         this.distToGranary = new Uint16Array(total);
         this.distToSurface = new Uint16Array(total);
         this.digNudge = null;
@@ -646,7 +908,7 @@ class SoilWorld {
         this.terrainCanvas.height = this.rows * cellSize;
         this.terrainCtx = this.terrainCanvas.getContext("2d");
 
-        this._generateTerrain();
+        this._generateUntouchedTerrain();
     }
 
     idx(c, r) { return r * this.cols + c; }
@@ -686,6 +948,175 @@ class SoilWorld {
                 }
             }
         }
+        this.navDirty = true;
+        this.terrainDirty = true;
+    }
+
+    _carveTunnelPath(c1, r1, c2, r2) {
+        const steps = Math.max(Math.abs(c2 - c1), Math.abs(r2 - r1), 1);
+        for (let s = 0; s <= steps; s++) {
+            const t = s / steps;
+            const c = Math.round(c1 + (c2 - c1) * t);
+            const r = Math.round(r1 + (r2 - r1) * t);
+            if (this.inBounds(c, r) && r >= this.surfaceRow) {
+                this.cells[this.idx(c, r)] = 0;
+                if (this.inBounds(c, r + 1)) this.cells[this.idx(c, r + 1)] = 0;
+            }
+        }
+        this.navDirty = true;
+        this.terrainDirty = true;
+    }
+
+    _generateUntouchedTerrain() {
+        const nt = this.species.nestType;
+        for (let r = 0; r < this.rows; r++) {
+            for (let c = 0; c < this.cols; c++) {
+                const i = this.idx(c, r);
+                if (r < this.surfaceRow) {
+                    this.cells[i] = 0;
+                } else if (nt === "wood_log") {
+                    // Fallen decaying timber log cross-section with outer bark (7), sapwood (1), heartwood (2/3)
+                    if (r <= this.surfaceRow + 2) this.cells[i] = 7;
+                    else if (r < this.surfaceRow + 12) this.cells[i] = 1;
+                    else if (r < this.surfaceRow + 34) this.cells[i] = 2;
+                    else this.cells[i] = 3;
+                } else if (nt === "carton_stump") {
+                    // Tree stump root & soil horizon
+                    if (r <= this.surfaceRow + 3 && Math.abs(c - this.nestCol) < 15) this.cells[i] = 7;
+                    else if (r < this.surfaceRow + 12) this.cells[i] = 1;
+                    else if (r < this.surfaceRow + 34) this.cells[i] = 2;
+                    else this.cells[i] = 3;
+                } else {
+                    if (r < this.surfaceRow + 10) this.cells[i] = 1;
+                    else if (r < this.surfaceRow + 36) this.cells[i] = 2;
+                    else this.cells[i] = 3;
+                }
+            }
+        }
+
+        // Scatter stones or wood knots avoiding core architectural zones
+        const rockCount = nt === "wood_log" ? 6 : 14;
+        for (let k = 0; k < rockCount; k++) {
+            const rc = 4 + Math.floor(Math.random() * (this.cols - 8));
+            const rr = this.surfaceRow + 8 + Math.floor(Math.random() * (this.rows - this.surfaceRow - 14));
+            if (Math.abs(rc - this.nestCol) < 6 && rr < this.surfaceRow + 26) continue;
+            if (Math.hypot(rc - this.granaryCol, rr - this.granaryRow) < 7) continue;
+            if (Math.hypot(rc - this.pupaeCol, rr - this.pupaeRow) < 7) continue;
+            if (Math.hypot(rc - this.deepCol, rr - this.deepRow) < 7) continue;
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (this.inBounds(rc + dc, rr + dr) && Math.random() < 0.72) {
+                        this.cells[this.idx(rc + dc, rr + dr)] = 4;
+                    }
+                }
+            }
+        }
+        this.navDirty = true;
+        this.terrainDirty = true;
+    }
+
+    sealClaustralEntrance() {
+        this.entranceSealed = true;
+        for (let r = this.surfaceRow; r <= this.surfaceRow + 2; r++) {
+            this.cells[this.idx(this.nestCol, r)] = 5;
+            this.cells[this.idx(this.nestCol + 1, r)] = 5;
+        }
+        this.navDirty = true;
+        this.terrainDirty = true;
+    }
+
+    openClaustralEntrance() {
+        this.entranceSealed = false;
+        for (let r = this.surfaceRow; r <= Math.min(this.rows - 4, this.queenRow); r++) {
+            this.cells[this.idx(this.nestCol, r)] = 0;
+            this.cells[this.idx(this.nestCol + 1, r)] = 0;
+        }
+        for (let r = 1; r < this.surfaceRow; r++) {
+            this.cells[this.idx(this.nestCol, r)] = 0;
+            this.cells[this.idx(this.nestCol + 1, r)] = 0;
+        }
+        this.navDirty = true;
+        this.terrainDirty = true;
+    }
+
+    /** Organically carves the species' Upper Nursery / Leaf-Processing / Shallow Carton Pocket */
+    carvePupaeNursery() {
+        if (this.pupaeCarved) return;
+        this.pupaeCarved = true;
+        const nt = this.species.nestType;
+        if (nt === "carton_stump") {
+            // Shallow concentric carton pockets (authentic Crematogaster architecture!)
+            this._carveEllipse(this.pupaeCol, this.pupaeRow, 5, 1);
+            this._carveEllipse(this.pupaeCol + 1, this.pupaeRow + 3, 4, 1);
+            this._carveTunnelPath(this.nestCol, this.pupaeRow + 1, this.pupaeCol, this.pupaeRow);
+            this.applyCartonLiningAround(this.pupaeCol, this.pupaeRow, 6);
+        } else if (nt === "wood_log") {
+            // Smooth horizontal wood-boring galleries following grain rings!
+            this._carveEllipse(this.pupaeCol, this.pupaeRow, 6, 2);
+            this._carveTunnelPath(this.nestCol, this.pupaeRow, this.pupaeCol, this.pupaeRow);
+        } else {
+            this._carveEllipse(this.pupaeCol, this.pupaeRow, 4, 2);
+            this._carveTunnelPath(this.nestCol, this.pupaeRow + 2, this.pupaeCol, this.pupaeRow);
+            if (nt === "fungus_vents") {
+                // Carve secondary rainforest Ventilation Shaft up to the surface!
+                this._carveTunnelPath(this.pupaeCol, this.pupaeRow, this.ventCol, this.surfaceRow);
+                this.cells[this.idx(this.ventCol, this.surfaceRow - 1)] = 5;
+                this.cells[this.idx(this.ventCol + 2, this.surfaceRow - 1)] = 5;
+            }
+        }
+        this.navDirty = true;
+        this.terrainDirty = true;
+    }
+
+    /** Organically carves the species' signature Storage / Fungus / Replete / Wood Gallery chamber */
+    carveGranaryChamber() {
+        if (this.granaryCarved) return;
+        this.granaryCarved = true;
+        const nt = this.species.nestType;
+        if (nt === "desert_replete") {
+            // Tall domed Replete Larder chamber so golden living honey jars hang cleanly from the ceiling!
+            this._carveEllipse(this.granaryCol, this.granaryRow, 6, 4);
+            this._carveTunnelPath(this.nestCol, this.granaryRow + 1, this.granaryCol, this.granaryRow + 1);
+        } else if (nt === "fungus_vents") {
+            // Big rounded Fungus Garden dome!
+            this._carveEllipse(this.granaryCol, this.granaryRow, 5, 4);
+            this._carveTunnelPath(this.nestCol, this.granaryRow + 1, this.granaryCol, this.granaryRow);
+        } else if (nt === "carton_stump") {
+            // Concentric curved carton galleries!
+            this._carveEllipse(this.granaryCol, this.granaryRow, 5, 2);
+            this._carveTunnelPath(this.nestCol, this.granaryRow + 1, this.granaryCol, this.granaryRow);
+            this.applyCartonLiningAround(this.granaryCol, this.granaryRow, 6);
+        } else if (nt === "wood_log") {
+            this._carveEllipse(this.granaryCol, this.granaryRow, 6, 2);
+            this._carveTunnelPath(this.nestCol, this.granaryRow, this.granaryCol, this.granaryRow);
+        } else {
+            this._carveEllipse(this.granaryCol, this.granaryRow, 5, 2);
+            this._carveTunnelPath(this.nestCol, this.granaryRow + 2, this.granaryCol, this.granaryRow);
+        }
+        this.navDirty = true;
+        this.terrainDirty = true;
+    }
+
+    /** Organically carves the species' Deep Specialty Vault (Water Storage, Refuse Pit, Hibernation Gallery, Heartwood) */
+    carveDeepSpecialtyChamber() {
+        if (this.deepCarved) return;
+        this.deepCarved = true;
+        const nt = this.species.nestType;
+        this._carveEllipse(this.deepCol, this.deepRow, 5, 3);
+        this._carveTunnelPath(this.queenCol, this.queenRow, this.deepCol, this.deepRow);
+        if (nt === "desert_replete") {
+            // Fill bottom of Honeypot's Water Storage Tunnel with cool deep groundwater!
+            for (let dc = -3; dc <= 3; dc++) {
+                const wc = this.deepCol + dc, wr = this.deepRow + 2;
+                if (this.inBounds(wc, wr) && this.cells[this.idx(wc, wr)] === 0) {
+                    this.water[this.idx(wc, wr)] = 4;
+                }
+            }
+        } else if (nt === "carton_stump") {
+            this.applyCartonLiningAround(this.deepCol, this.deepRow, 6);
+        }
+        this.navDirty = true;
+        this.terrainDirty = true;
     }
 
     applyCartonLiningAround(c, r, radius = 2) {
@@ -694,14 +1125,14 @@ class SoilWorld {
                 const nc = c + dc, nr = r + dr;
                 if (!this.inBounds(nc, nr) || nr <= this.surfaceRow + 1) continue;
                 const val = this.cells[this.idx(nc, nr)];
-                if (val === 1 || val === 2 || val === 3) {
+                if (val === 1 || val === 2 || val === 3 || val === 7) {
                     if (
                         this.cells[this.idx(nc - 1, nr)] === 0 ||
                         this.cells[this.idx(nc + 1, nr)] === 0 ||
                         this.cells[this.idx(nc, nr - 1)] === 0 ||
                         this.cells[this.idx(nc, nr + 1)] === 0
                     ) {
-                        if (Math.random() < 0.55) {
+                        if (Math.random() < 0.72) {
                             this.cells[this.idx(nc, nr)] = 6;
                             this.terrainDirty = true;
                         }
@@ -711,86 +1142,107 @@ class SoilWorld {
         }
     }
 
-    ensureCoreChambersOpen() {
-        for (let r = this.surfaceRow; r <= Math.min(this.rows - 4, this.surfaceRow + 3); r++) {
-            this.cells[this.idx(this.nestCol, r)] = 0;
-            this.cells[this.idx(this.nestCol + 1, r)] = 0;
-        }
-        for (let r = 1; r < this.surfaceRow; r++) {
-            this.cells[this.idx(this.nestCol, r)] = 0;
-            this.cells[this.idx(this.nestCol + 1, r)] = 0;
-        }
-        if (this.cells[this.idx(this.granaryCol, this.granaryRow)] !== 0) {
-            this._carveEllipse(this.granaryCol, this.granaryRow, 4, 2);
-            const startC = Math.min(this.nestCol, this.granaryCol);
-            const endC = Math.max(this.nestCol, this.granaryCol);
-            for (let c = startC; c <= endC; c++) {
-                const t = (c - startC) / Math.max(1, endC - startC);
-                const r = Math.round(this.granaryRow + (1 - t) * 2);
-                if (this.inBounds(c, r)) {
-                    this.cells[this.idx(c, r)] = 0;
-                    this.cells[this.idx(c, r + 1)] = 0;
-                }
-            }
-            this.terrainDirty = true;
-        }
-    }
-
-    _generateTerrain() {
-        for (let r = 0; r < this.rows; r++) {
-            for (let c = 0; c < this.cols; c++) {
-                const i = this.idx(c, r);
-                if (r < this.surfaceRow) this.cells[i] = 0;
-                else if (r < this.surfaceRow + 10) this.cells[i] = 1;
-                else if (r < this.surfaceRow + 36) this.cells[i] = 2;
-                else this.cells[i] = 3;
-            }
-        }
-        for (let k = 0; k < 14; k++) {
-            const rc = 4 + Math.floor(Math.random() * (this.cols - 8));
-            const rr = this.surfaceRow + 8 + Math.floor(Math.random() * (this.rows - this.surfaceRow - 14));
-            if (Math.hypot(rc - this.queenCol, rr - this.queenRow) < 12) continue;
-            if (Math.hypot(rc - this.granaryCol, rr - this.granaryRow) < 8) continue;
-            if (Math.abs(rc - this.nestCol) < 4) continue;
-            for (let dr = -1; dr <= 1; dr++) {
-                for (let dc = -1; dc <= 1; dc++) {
-                    if (this.inBounds(rc + dc, rr + dr) && Math.random() < 0.75) {
-                        this.cells[this.idx(rc + dc, rr + dr)] = 4;
-                    }
-                }
-            }
-        }
-        for (let r = this.surfaceRow; r <= this.queenRow; r++) {
-            this.cells[this.idx(this.nestCol, r)] = 0;
-            this.cells[this.idx(this.nestCol + 1, r)] = 0;
-        }
-        this._carveEllipse(this.queenCol, this.queenRow, 6, 3);
-        this.ensureCoreChambersOpen();
-        this.navDirty = true;
-        this.terrainDirty = true;
-    }
-
+    /** High-detail procedural textured terrain cache (soil strata, mineral flecks, wood grain rings, papery carton, chamber AO). */
     rebuildTerrainCache() {
         this.terrainDirty = false;
         const ctx = this.terrainCtx;
         const cs = this.cellSize;
+        const nt = this.species.nestType;
+        const palette = this.species.soilPalette;
         ctx.clearRect(0, 0, this.terrainCanvas.width, this.terrainCanvas.height);
 
-        const colors = [null, "#5c422a", "#4a3320", "#382518", "#6d7175", "#7a5b3c", "#967b5b"];
         for (let r = 0; r < this.rows; r++) {
             const py = r * cs;
             const rowOff = r * this.cols;
             for (let c = 0; c < this.cols; c++) {
                 const val = this.cells[rowOff + c];
-                if (val !== 0) {
-                    ctx.fillStyle = colors[val];
-                    ctx.fillRect(c * cs, py, cs, cs);
+                if (val === 0) {
+                    // Excavated tunnel ambient occlusion border where air touches solid wall
+                    if (r >= this.surfaceRow) {
+                        const touchesTop = r > 0 && this.cells[this.idx(c, r - 1)] !== 0;
+                        const touchesBot = r < this.rows - 1 && this.cells[this.idx(c, r + 1)] !== 0;
+                        if (touchesTop) {
+                            ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+                            ctx.fillRect(c * cs, py, cs, 2);
+                        }
+                        if (touchesBot) {
+                            ctx.fillStyle = "rgba(255, 225, 185, 0.08)";
+                            ctx.fillRect(c * cs, py + cs - 1.5, cs, 1.5);
+                        }
+                    }
+                    continue;
+                }
+
+                const h = tileHash(c, r);
+                ctx.fillStyle = palette[val] || "#5c422a";
+                ctx.fillRect(c * cs, py, cs, cs);
+
+                // Species-authentic procedural surface textures:
+                if (nt === "wood_log" && (val === 1 || val === 2 || val === 3)) {
+                    // Horizontal concentric timber wood-grain rings!
+                    const ring = Math.sin((r * 0.85) + Math.sin(c * 0.14) * 1.4);
+                    if (ring > 0.35) {
+                        ctx.fillStyle = "rgba(38, 22, 10, 0.28)";
+                        ctx.fillRect(c * cs, py + 1, cs, 2);
+                    } else if (ring < -0.55) {
+                        ctx.fillStyle = "rgba(185, 145, 95, 0.12)";
+                        ctx.fillRect(c * cs, py + 2, cs, 1.5);
+                    }
+                } else if (val === 6) {
+                    // Fibrous papery Crematogaster carton hatching
+                    ctx.fillStyle = h > 0.5 ? "rgba(225, 200, 160, 0.24)" : "rgba(65, 45, 25, 0.28)";
+                    ctx.fillRect(c * cs + 1, py + 1, cs - 2, 1.5);
+                    ctx.fillRect(c * cs + 1, py + 4, cs - 2, 1);
+                } else if (val === 4) {
+                    // Sculpted rock highlight & shadow
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+                    ctx.fillRect(c * cs, py, cs - 1, 1.5);
+                    ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+                    ctx.fillRect(c * cs, py + cs - 1.5, cs, 1.5);
+                } else {
+                    // Natural mineral grains & soil speckles
+                    if (h > 0.72) {
+                        ctx.fillStyle = "rgba(255, 232, 195, 0.11)";
+                        ctx.fillRect(c * cs + 1, py + 1, 2, 2);
+                    } else if (h < 0.25) {
+                        ctx.fillStyle = "rgba(15, 10, 5, 0.20)";
+                        ctx.fillRect(c * cs + 2, py + 2, 2, 2);
+                    }
                 }
             }
         }
-        ctx.fillStyle = "#3f6e38";
-        ctx.fillRect(0, this.surfaceRow * cs - 2, this.nestCol * cs, 3);
-        ctx.fillRect((this.nestCol + 2) * cs, this.surfaceRow * cs - 2, this.terrainCanvas.width - (this.nestCol + 2) * cs, 3);
+
+        // Surface biome ground line (bark top for Carpenter, pebble desert crust for Harvester/Honeypot, lush grass for others)
+        const surfY = this.surfaceRow * cs;
+        if (nt === "wood_log") {
+            ctx.fillStyle = "#4d351e";
+            ctx.fillRect(0, surfY - 2, this.terrainCanvas.width, 3);
+            // Moss patches on log bark
+            ctx.fillStyle = this.seasonGrassColor;
+            for (let c = 2; c < this.cols - 2; c += 5) {
+                if (tileHash(c, 9) > 0.35 && Math.abs(c - this.nestCol) > 2) {
+                    ctx.fillRect(c * cs, surfY - 3, cs * 2.5, 2.5);
+                }
+            }
+        } else if (nt === "desert_replete" || nt === "arid_crater") {
+            ctx.fillStyle = this.seasonGrassColor === SEASONS[3].grassColor ? "#d6e2ec" : "#bfa06b";
+            ctx.fillRect(0, surfY - 2, this.terrainCanvas.width, 3);
+            // Desert pebbles along surface
+            for (let c = 2; c < this.cols - 2; c += 3) {
+                if (tileHash(c, 3) > 0.45 && Math.abs(c - this.nestCol) > 1) {
+                    ctx.fillStyle = tileHash(c, 7) > 0.5 ? "#8f8577" : "#c7b28f";
+                    ctx.fillRect(c * cs, surfY - 3, 3, 2);
+                }
+            }
+        } else {
+            ctx.fillStyle = this.seasonGrassColor;
+            if (this.cells[this.idx(this.nestCol, this.surfaceRow)] === 0) {
+                ctx.fillRect(0, surfY - 2, this.nestCol * cs, 3.5);
+                ctx.fillRect((this.nestCol + 2) * cs, surfY - 2, this.terrainCanvas.width - (this.nestCol + 2) * cs, 3.5);
+            } else {
+                ctx.fillRect(0, surfY - 2, this.terrainCanvas.width, 3.5);
+            }
+        }
     }
 
     isWalkable(c, r) {
@@ -825,12 +1277,13 @@ class SoilWorld {
             col = col <= this.nestCol ? this.nestCol - 2 : this.nestCol + 3;
         }
         const outward = col < this.nestCol ? -1 : 1;
+        const maxMoundH = this.species.nestType === "dome_mound" ? 9 : (this.species.nestType === "arid_crater" ? 4 : 6);
 
         for (let step = 0; step < 18; step++) {
             const hCurr = this.getSurfaceYCol(col);
             const heightAboveGround = (this.surfaceRow - 1) - hCurr;
             const distFromHole = Math.min(Math.abs(col - this.nestCol), Math.abs(col - (this.nestCol + 1)));
-            const maxAllowedHeight = Math.min(7, Math.max(1, distFromHole - 1));
+            const maxAllowedHeight = Math.min(maxMoundH, Math.max(1, distFromHole - 1));
 
             const nextOut = col + outward;
             if (heightAboveGround >= maxAllowedHeight && nextOut >= 3 && nextOut <= this.cols - 4) {
@@ -847,9 +1300,10 @@ class SoilWorld {
 
         const topAirRow = this.getSurfaceYCol(col);
         const finalHeight = (this.surfaceRow - 1) - topAirRow;
-        if (topAirRow > 5 && finalHeight < 7 && !isEntrance(col)) {
+        if (topAirRow > 5 && finalHeight < maxMoundH && !isEntrance(col)) {
             this.cells[this.idx(col, topAirRow)] = 5;
             this._seedLocalDist(col, topAirRow - 1, this.distToQueen);
+            this._seedLocalDist(col, topAirRow - 1, this.distToPupae);
             this._seedLocalDist(col, topAirRow - 1, this.distToGranary);
             this._seedLocalDist(col, topAirRow - 1, this.distToSurface);
             this.navDirty = true;
@@ -860,11 +1314,12 @@ class SoilWorld {
     digCell(c, r, addCarton = false) {
         if (!this.inBounds(c, r) || r <= this.surfaceRow + 1) return false;
         const val = this.cells[this.idx(c, r)];
-        if (val === 1 || val === 2 || val === 3 || val === 6) {
+        if (val === 1 || val === 2 || val === 3 || val === 6 || val === 7) {
             const idx = this.idx(c, r);
             this.cells[idx] = 0;
             if (addCarton) this.applyCartonLiningAround(c, r, 1);
             this._seedLocalDist(c, r, this.distToQueen);
+            this._seedLocalDist(c, r, this.distToPupae);
             this._seedLocalDist(c, r, this.distToGranary);
             this._seedLocalDist(c, r, this.distToSurface);
             this.navDirty = true;
@@ -891,6 +1346,7 @@ class SoilWorld {
     }
 
     checkQueenEvacuation() {
+        if (this.queenRow < this.surfaceRow + 3) return false;
         let waterNearQueen = 0;
         for (let dr = -2; dr <= 2; dr++) {
             for (let dc = -3; dc <= 3; dc++) {
@@ -901,7 +1357,7 @@ class SoilWorld {
         if (waterNearQueen < 3) return false;
 
         let best = null, bestScore = -9999;
-        for (let r = this.surfaceRow + 8; r < this.rows - 6; r += 2) {
+        for (let r = this.surfaceRow + 6; r < this.rows - 6; r += 2) {
             for (let c = 6; c < this.cols - 6; c += 2) {
                 const idx = this.idx(c, r);
                 if (this.cells[idx] === 0 && this.water[idx] === 0) {
@@ -936,6 +1392,8 @@ class SoilWorld {
                 const i = this.idx(c, r);
                 const w = this.water[i];
                 if (w === 0) continue;
+                // Preserve Honeypot's deep water storage pool
+                if (this.species.usesRepletes && this.deepCarved && Math.hypot(c - this.deepCol, r - this.deepRow) <= 4) continue;
                 if (!isRaining && Math.random() < 0.04) { this.water[i] = w - 1; continue; }
                 const below = this.idx(c, r + 1);
                 if (r + 1 <= maxFloodRow && this.cells[below] === 0 && this.water[below] < 5) {
@@ -953,14 +1411,17 @@ class SoilWorld {
 
     rebuildNavigation() {
         this.navDirty = false;
-        this.ensureCoreChambersOpen();
         this._bfs(this.queenCol, this.queenRow, this.distToQueen);
-        this._bfs(this.granaryCol, this.granaryRow, this.distToGranary);
+        if (this.pupaeCarved) this._bfs(this.pupaeCol, this.pupaeRow, this.distToPupae);
+        else this.distToPupae.fill(65535);
+        if (this.granaryCarved) this._bfs(this.granaryCol, this.granaryRow, this.distToGranary);
+        else this.distToGranary.fill(65535);
         this._bfs(this.nestCol, this.surfaceRow - 1, this.distToSurface);
     }
 
     _bfs(startC, startR, distArray) {
         distArray.fill(65535);
+        if (!this.inBounds(startC, startR) || !this.isWalkable(startC, startR)) return;
         const queue = new Int32Array(this.cols * this.rows);
         let head = 0, tail = 0;
         const startIdx = this.idx(startC, startR);
@@ -988,18 +1449,262 @@ class SoilWorld {
 }
 
 /**
- * MODULE 5: Delta-Time Synchronized Autonomous Ant Agent
+ * MODULE 5: Founding Queen Agent
+ */
+class FoundingQueen {
+    constructor(startCol, startRow, species) {
+        this.c = startCol;
+        this.r = startRow;
+        this.prevC = startCol;
+        this.prevR = startRow;
+        this.angle = 0;
+        this.targetAngle = 0;
+        this.moveProgress = 0;
+        this.legPhase = 0;
+        this.phase = "searching";
+        this.reserves = species.foundingMode === "semi-claustral" ? 45 : 100;
+        this.carryingFood = false;
+        this.eggCooldown = 45;
+        this.carveStep = 0;
+        this.forageDir = Math.random() < 0.5 ? -1 : 1;
+        this.hasWings = true;
+    }
+
+    getRenderPos(world) {
+        const cs = world.cellSize;
+        const t = Math.min(1, Math.max(0, this.moveProgress));
+        const ic = this.prevC + (this.c - this.prevC) * t;
+        const ir = this.prevR + (this.r - this.prevR) * t;
+        return { x: ic * cs + cs * 0.5, y: ir * cs + cs * 0.5 };
+    }
+
+    step(sim, stepScale) {
+        if (stepScale <= 0) return;
+        const world = sim.world;
+        const sp = sim.species;
+        const inDiapause = sim.isInDiapause();
+
+        if (this.phase === "established" || this.phase === "founding") {
+            if (Math.hypot(this.c - world.queenCol, this.r - world.queenRow) > 6) {
+                this.c = world.queenCol;
+                this.r = world.queenRow;
+                this.prevC = this.c;
+                this.prevR = this.r;
+            }
+        }
+
+        const isMoving = (this.phase === "searching" || this.phase === "digging_shaft" || this.phase === "foraging" || this.phase === "returning");
+        const qSpeed = this.phase === "digging_shaft" ? 0.08 : 0.14;
+        if (isMoving) {
+            this.moveProgress += qSpeed * stepScale;
+            this.legPhase += 0.35 * stepScale;
+            this.angle = lerpAngle(this.angle, this.targetAngle, Math.min(1, 0.25 * stepScale));
+        } else {
+            this.moveProgress = 1;
+            this.angle = lerpAngle(this.angle, 0, Math.min(1, 0.12 * stepScale));
+        }
+
+        if (this.phase === "searching") {
+            if (this.moveProgress >= 1.0) {
+                this.moveProgress -= 1.0;
+                this.prevC = this.c;
+                this.prevR = this.r;
+                if (this.c !== world.nestCol) {
+                    const dir = Math.sign(world.nestCol - this.c);
+                    this.c += dir;
+                    this.r = world.getSurfaceYCol(this.c);
+                    this.targetAngle = dir > 0 ? 0 : Math.PI;
+                } else {
+                    this.hasWings = false;
+                    this.phase = "digging_shaft";
+                    this.targetAngle = Math.PI / 2;
+                    showToast(`${sp.name} Queen shed her wings and is excavating her founding burrow!`);
+                    sim.sound.playDig();
+                }
+            }
+            return;
+        }
+
+        if (this.phase === "digging_shaft") {
+            if (this.moveProgress >= 1.0) {
+                this.moveProgress -= 1.0;
+                this.prevC = this.c;
+                this.prevR = this.r;
+                const nextR = this.r + 1;
+                if (nextR <= world.targetFoundingRow) {
+                    world.cells[world.idx(world.nestCol, nextR)] = 0;
+                    world.cells[world.idx(world.nestCol + 1, nextR)] = 0;
+                    if (sp.usesCarton && nextR > world.surfaceRow + 2) {
+                        world.applyCartonLiningAround(world.nestCol, nextR, 1);
+                    }
+                    this.c = world.nestCol;
+                    this.r = nextR;
+                    this.targetAngle = Math.PI / 2;
+                    world.dropSpoilDirt(world.nestCol + (Math.random() < 0.5 ? -3 : 4));
+                    world.navDirty = true;
+                    world.terrainDirty = true;
+                    sim.stats.soilDug += 2;
+                    sim.sound.playDig();
+                } else {
+                    this.phase = "carving_chamber";
+                    this.carveStep = 0;
+                }
+            }
+            return;
+        }
+
+        if (this.phase === "carving_chamber") {
+            this.carveStep += stepScale;
+            if (this.carveStep >= 22) {
+                world.queenCol = world.nestCol;
+                world.queenRow = this.r;
+                world._carveEllipse(world.queenCol, world.queenRow, 4, 2);
+                if (sp.usesCarton) {
+                    world.applyCartonLiningAround(world.queenCol, world.queenRow, 5);
+                }
+                if (sp.foundingMode === "claustral" || sp.foundingMode === "fungus") {
+                    world.sealClaustralEntrance();
+                    if (sp.foundingMode === "fungus") {
+                        sim.fungusSize = 6;
+                        showToast("Leafcutter Queen sealed her cell & planted her starter Fungus pellet!");
+                    } else {
+                        showToast(`${sp.name} Queen sealed her claustral cell to raise her first Nanitics!`);
+                    }
+                } else {
+                    showToast("Harvester Queen (Semi-Claustral) dug her cell — drop Seeds for her!");
+                }
+                world.rebuildNavigation();
+                this.phase = "founding";
+                this.eggCooldown = 25;
+                sim.sound.playClick(460);
+            }
+            return;
+        }
+
+        if (this.phase === "foraging") {
+            if (this.moveProgress >= 1.0) {
+                this.moveProgress -= 1.0;
+                this.prevC = this.c;
+                this.prevR = this.r;
+                if (inDiapause || sim.isRaining) { this.phase = "returning"; return; }
+                if (this.r >= world.surfaceRow) {
+                    this.r--;
+                    this.targetAngle = -Math.PI / 2;
+                } else {
+                    if (sim.tryPickupFood(this.c, this.r)) {
+                        this.carryingFood = true;
+                        this.phase = "returning";
+                        sim.sound.playClick(420);
+                        return;
+                    }
+                    if (sim.foods.length > 0) {
+                        let nearest = sim.foods[0], bestD = Math.abs(nearest.c - this.c);
+                        for (let i = 1; i < sim.foods.length; i++) {
+                            const d = Math.abs(sim.foods[i].c - this.c);
+                            if (d < bestD) { bestD = d; nearest = sim.foods[i]; }
+                        }
+                        if (nearest.c !== this.c) this.forageDir = Math.sign(nearest.c - this.c);
+                    } else if (this.c <= 4 || this.c >= world.cols - 5) {
+                        this.forageDir *= -1;
+                    }
+                    const nc = this.c + this.forageDir;
+                    if (nc >= 3 && nc <= world.cols - 4) {
+                        this.c = nc;
+                        this.r = world.getSurfaceYCol(nc);
+                        this.targetAngle = this.forageDir > 0 ? 0 : Math.PI;
+                    }
+                }
+            }
+            return;
+        }
+
+        if (this.phase === "returning") {
+            if (this.moveProgress >= 1.0) {
+                this.moveProgress -= 1.0;
+                this.prevC = this.c;
+                this.prevR = this.r;
+                if (this.r < world.surfaceRow) {
+                    if (this.c === world.nestCol || this.c === world.nestCol + 1) {
+                        this.r = world.surfaceRow;
+                        this.targetAngle = Math.PI / 2;
+                    } else {
+                        const dir = Math.sign(world.nestCol - this.c);
+                        this.c += dir;
+                        this.r = world.getSurfaceYCol(this.c);
+                        this.targetAngle = dir > 0 ? 0 : Math.PI;
+                    }
+                } else if (this.r < world.queenRow) {
+                    this.r++;
+                    this.targetAngle = Math.PI / 2;
+                } else {
+                    this.c = world.queenCol;
+                    this.r = world.queenRow;
+                    if (this.carryingFood) {
+                        this.carryingFood = false;
+                        this.reserves = Math.min(100, this.reserves + 35);
+                        sim.foodStored += 2;
+                    }
+                    this.phase = sim.ants.length >= 2 ? "established" : "founding";
+                }
+            }
+            return;
+        }
+
+        if (inDiapause) return;
+
+        this.eggCooldown -= stepScale;
+        if (this.phase === "founding") {
+            if (sim.ants.length >= 2 && !world.entranceSealed) {
+                this.phase = "established";
+                world._carveEllipse(world.queenCol, world.queenRow, 5, 3);
+                if (sp.usesCarton) world.applyCartonLiningAround(world.queenCol, world.queenRow, 6);
+                showToast("First Nanitics opened the nest! Your colony is established!");
+                sim.sound.playClick(580);
+                return;
+            }
+            const isDay = sim.timeOfDay >= 0.12 && sim.timeOfDay <= 0.78;
+            if (sp.foundingMode === "semi-claustral" && this.reserves < 35 && sim.foods.length > 0 && !sim.isRaining && isDay) {
+                this.phase = "foraging";
+                return;
+            }
+            if (this.eggCooldown <= 0 && sim.broodItems.length < 5 && (this.reserves >= 14 || sim.foodStored >= 1)) {
+                if (sim.foodStored >= 1) sim.foodStored--;
+                else this.reserves -= 14;
+                sim.broodItems.push({ stage: "egg", progress: 0, isNanitic: true, zone: "humid" });
+                this.eggCooldown = sp.eggInterval * 0.7;
+            }
+        } else if (this.phase === "established") {
+            const maxBrood = Math.min(28, 6 + Math.floor(sim.ants.length * 0.45));
+            const hasNutrition = sim.foodStored >= 1 || (sp.usesFungus && sim.fungusSize >= 6);
+            if (this.eggCooldown <= 0 && sim.broodItems.length < maxBrood && hasNutrition && sim.ants.length < sim.maxAnts) {
+                if (sim.foodStored >= 1) sim.foodStored--;
+                else if (sp.usesFungus && sim.fungusSize >= 6) sim.fungusSize = Math.max(4, sim.fungusSize - 0.5);
+                sim.broodItems.push({ stage: "egg", progress: 0, isNanitic: false, zone: "humid" });
+                this.eggCooldown = sp.eggInterval;
+            }
+        }
+    }
+}
+
+/**
+ * MODULE 6: Autonomous Worker, Major & Ceiling-Hanging Replete Ant Agent
  */
 class Ant {
-    constructor(col, row, caste) {
+    constructor(col, row, caste, isNanitic = false) {
         this.c = col;
         this.r = row;
         this.prevC = col;
         this.prevR = row;
         this.lastC = col;
         this.lastR = row;
-        this.caste = caste;
-        this.carrying = null;
+        this.caste = caste;           // 'nurse', 'digger', 'forager', 'major', 'replete'
+        this.isNanitic = isNanitic;
+        this.age = 0;
+        this.carrying = null;         // null, 'dirt', 'food', 'waste', 'pupa'
+        this.carriedBrood = null;
+        this.crop = 0.55;
+        this.trophTimer = 0;
+        this.trophCooldown = 40;
         this.dirX = Math.random() < 0.5 ? -1 : 1;
         this.digDirC = this.dirX;
         this.digDirR = 1;
@@ -1039,13 +1744,12 @@ class Ant {
         this.legPhase += 0.42 * stepScale;
 
         const bpos = evalBranchPos(base.x, base.y, this.climbBranch, this.climbT);
-
         const branchBug = sim.ladybugs.find(b => b.state === "feeding" && b.branch === this.climbBranch);
         if (branchBug && this.climbT > 0.62) {
             this.gasterRaised = 24;
             if (Math.random() < 0.16 * Math.min(2, stepScale)) {
                 world.depositPheromone(world.aphidPlantCol, Math.max(2, world.surfaceRow - 2), "alarm", 0.35);
-                branchBug.hp -= (this.caste === "soldier" ? 2.6 : 1.6);
+                branchBug.hp -= (this.caste === "major" ? 2.6 : 1.7);
                 sim.spawnChemicalMistPx(bpos.x, bpos.y - 2);
                 sim.sound.playChemicalPuff();
             }
@@ -1057,7 +1761,7 @@ class Ant {
             this.angle = lerpAngle(this.angle, bpos.angle, turnLerp);
             if (this.climbT >= 0.94) {
                 this.climbT = 0.94;
-                if (this.caste === "soldier") {
+                if (branchBug) {
                     this.climbState = "defending";
                     this.milkTimer = 28;
                 } else {
@@ -1072,6 +1776,7 @@ class Ant {
                 if (sim.aphidHoneydew > 0) {
                     sim.aphidHoneydew--;
                     this.carrying = "food";
+                    this.crop = 1.0;
                 }
                 this.climbState = "down";
             }
@@ -1101,7 +1806,33 @@ class Ant {
     step(sim, stepScale) {
         if (stepScale <= 0) return;
 
+        // Honeypot Living Larder Replete: hangs motionless from the ceiling of the Replete Chamber!
+        if (this.caste === "replete") {
+            this.prevC = this.c;
+            this.prevR = this.r;
+            this.moveProgress = 1;
+            this.angle = Math.PI / 2; // Hanging head-up / gaster-down from chamber ceiling
+            this.crop = Math.min(1.0, Math.max(0.35, 0.4 + sim.foodStored * 0.035));
+            return;
+        }
+
+        const inDiapause = sim.isInDiapause();
+        this.age += stepScale * (inDiapause ? 0.1 : 1.0);
+        this.crop = Math.max(0.05, this.crop - (inDiapause ? 0.00004 : 0.00028) * stepScale);
         if (this.gasterRaised > 0) this.gasterRaised = Math.max(0, this.gasterRaised - stepScale);
+        if (this.trophCooldown > 0) this.trophCooldown = Math.max(0, this.trophCooldown - stepScale);
+
+        if (this.trophTimer > 0) {
+            this.trophTimer = Math.max(0, this.trophTimer - stepScale);
+            this.angle = lerpAngle(this.angle, this.targetAngle, 0.35);
+            return;
+        }
+
+        if (this.caste === "nurse" && !this.carrying && !sim.world.entranceSealed && !inDiapause && this.age > 340) {
+            const diggers = sim.ants.filter(a => a.caste === "digger").length;
+            const targetDiggers = Math.max(1, Math.floor(sim.ants.length * 0.34));
+            this.caste = diggers < targetDiggers ? "digger" : "forager";
+        }
 
         if (this.climbState) {
             this._stepClimbing(sim, stepScale);
@@ -1109,7 +1840,9 @@ class Ant {
         }
 
         const sp = sim.species;
-        const stepSpeed = sp.speed * (this.caste === "soldier" ? 1.15 : 1.0);
+        const seasonSpeed = inDiapause ? 0.28 : (sim.currentSeason.key === "winter" ? 0.65 : 1.0);
+        const naniticFactor = this.isNanitic ? 0.90 : 1.0;
+        const stepSpeed = sp.speed * naniticFactor * seasonSpeed * (this.caste === "major" ? 1.12 : 1.0);
 
         this.moveProgress += stepSpeed * stepScale;
         this.legPhase += stepSpeed * 2.6 * stepScale;
@@ -1120,7 +1853,7 @@ class Ant {
             this.moveProgress -= 1.0;
             cellSteps++;
             this._advanceOneCell(sim);
-            if (this.climbState) break;
+            if (this.climbState || this.trophTimer > 0) break;
         }
     }
 
@@ -1137,6 +1870,29 @@ class Ant {
             return;
         }
 
+        if (world.entranceSealed) {
+            this._wanderUnderground(world);
+            this._finalizeStep(oldC, oldR, world);
+            return;
+        }
+
+        if (sim.isInDiapause()) {
+            if (this.carrying === "pupa" && this.carriedBrood) {
+                sim.broodItems.push(this.carriedBrood);
+                this.carriedBrood = null;
+                this.carrying = null;
+            }
+            const targetC = world.deepCarved && sp.nestType === "arid_crater" ? world.deepCol : world.queenCol;
+            const targetR = world.deepCarved && sp.nestType === "arid_crater" ? world.deepRow : world.queenRow;
+            if (Math.hypot(this.c - targetC, this.r - targetR) > 4) {
+                this._enterOrFollow(world, world.distToQueen, sp);
+            } else if (Math.random() < 0.22) {
+                this._wanderUnderground(world);
+            }
+            this._finalizeStep(oldC, oldR, world);
+            return;
+        }
+
         if (world.water[world.idx(this.c, this.r)] > 0) {
             world.depositPheromone(this.c, this.r, "alarm", 0.45);
             this._enterOrFollow(world, world.distToQueen);
@@ -1144,17 +1900,38 @@ class Ant {
             return;
         }
 
-        if (sp.chemicalDefense && this.r < world.surfaceRow && sim.raiders.length > 0) {
+        if (this.carrying === "pupa" && this.carriedBrood) {
+            if (world.pupaeCarved && world.distToPupae[world.idx(this.c, this.r)] < 65535) {
+                this._moveAlongField(world, world.distToPupae);
+                if (Math.hypot(this.c - world.pupaeCol, this.r - world.pupaeRow) <= 3) {
+                    this.carriedBrood.zone = "dry";
+                    sim.broodItems.push(this.carriedBrood);
+                    this.carriedBrood = null;
+                    this.carrying = null;
+                }
+            } else {
+                sim.broodItems.push(this.carriedBrood);
+                this.carriedBrood = null;
+                this.carrying = null;
+            }
+            this._finalizeStep(oldC, oldR, world);
+            return;
+        }
+
+        if (this.r < world.surfaceRow && sim.raiders.length > 0) {
             for (let i = 0; i < sim.raiders.length; i++) {
                 const rd = sim.raiders[i];
-                if (Math.abs(this.c - rd.c) <= 4) {
-                    this.gasterRaised = 24;
+                const range = sp.chemicalDefense ? 4 : 2;
+                if (Math.abs(this.c - rd.c) <= range) {
+                    if (sp.chemicalDefense) this.gasterRaised = 24;
                     world.depositPheromone(this.c, this.r, "alarm", 0.5);
-                    if (Math.random() < 0.35) {
-                        rd.hp -= (this.caste === "soldier" ? 2.5 : 1.4);
-                        rd.slowTimer = 18;
-                        sim.spawnChemicalMist(this.c, this.r);
-                        sim.sound.playChemicalPuff();
+                    if (Math.random() < (sp.chemicalDefense ? 0.35 : 0.22)) {
+                        rd.hp -= (this.caste === "major" ? 2.8 : 1.5);
+                        if (sp.chemicalDefense) {
+                            rd.slowTimer = 18;
+                            sim.spawnChemicalMist(this.c, this.r);
+                            sim.sound.playChemicalPuff();
+                        }
                     }
                     break;
                 }
@@ -1178,10 +1955,45 @@ class Ant {
         }
 
         const isNight = sim.timeOfDay > 0.80 || sim.timeOfDay < 0.08;
+        const isWinter = sim.currentSeason.key === "winter";
         const activeLadybug = sp.tendsAphids ? sim.ladybugs.find(b => b.state === "feeding") : null;
 
-        // 1. SOLDIER
-        if (this.caste === "soldier") {
+        if (this.caste === "nurse") {
+            if (this.crop < 0.35 && (sim.foodStored > 0 || sim.fungusSize > 4)) this.crop = 0.92;
+            if (world.pupaeCarved && Math.hypot(this.c - world.queenCol, this.r - world.queenRow) <= 5) {
+                const pIdx = sim.broodItems.findIndex(b => b.stage === "pupa" && b.zone !== "dry");
+                if (pIdx !== -1) {
+                    this.carriedBrood = sim.broodItems.splice(pIdx, 1)[0];
+                    this.carrying = "pupa";
+                    this._finalizeStep(oldC, oldR, world);
+                    return;
+                }
+            }
+            if (this.crop >= 0.45 && this.trophCooldown <= 0 && Math.hypot(this.c - world.queenCol, this.r - world.queenRow) <= 4) {
+                const larva = sim.broodItems.find(b => b.stage === "larva");
+                if (larva && Math.random() < 0.16) {
+                    this.crop -= 0.18;
+                    this.trophTimer = 18;
+                    this.trophCooldown = 65;
+                    larva.progress = Math.min(0.99, larva.progress + 0.08);
+                    sim.spawnTrophallaxisFx(this.c * world.cellSize + 3, this.r * world.cellSize + 3);
+                    sim.stats.trophallaxis++;
+                    return;
+                }
+            }
+            if (sim.pendingWaste > 0 && Math.random() < 0.08) {
+                sim.pendingWaste--;
+                this.carrying = "waste";
+            } else if (Math.hypot(this.c - world.queenCol, this.r - world.queenRow) > 5) {
+                this._enterOrFollow(world, world.distToQueen, sp);
+            } else {
+                this._wanderUnderground(world);
+            }
+            this._finalizeStep(oldC, oldR, world);
+            return;
+        }
+
+        if (this.caste === "major") {
             if (sim.raiders.length > 0) {
                 const target = sim.raiders[0];
                 if (this.r >= world.surfaceRow) {
@@ -1189,37 +2001,13 @@ class Ant {
                 } else {
                     const stepC = target.c > this.c ? 1 : (target.c < this.c ? -1 : 0);
                     this._tryStepSurface(world, stepC, sp);
-                    const engageRange = sp.chemicalDefense ? 4 : 2;
-                    if (Math.abs(this.c - target.c) <= engageRange) {
+                    if (Math.abs(this.c - target.c) <= 2) {
                         world.depositPheromone(this.c, this.r, "alarm", 0.55);
-                        if (sp.chemicalDefense) {
-                            this.gasterRaised = 30;
-                            target.hp -= 2.2;
-                            target.slowTimer = 20;
-                            if (Math.random() < 0.35) {
-                                sim.spawnChemicalMist(this.c, this.r);
-                                sim.sound.playChemicalPuff();
-                            }
-                        } else {
-                            target.hp -= 2;
-                            if (Math.random() < 0.15) sim.sound.playClick(220);
-                        }
+                        target.hp -= 2.8;
+                        if (Math.random() < 0.15) sim.sound.playClick(200);
                     }
                 }
-            } else if (activeLadybug) {
-                if (this.r >= world.surfaceRow) {
-                    this._moveAlongField(world, world.distToSurface);
-                } else if (Math.abs(this.c - world.aphidPlantCol) <= 1) {
-                    this.climbState = "up";
-                    this.climbBranch = activeLadybug.branch;
-                    this.climbT = 0.02;
-                    world.depositPheromone(this.c, this.r, "alarm", 0.5);
-                } else {
-                    const stepC = world.aphidPlantCol > this.c ? 1 : -1;
-                    this._tryStepSurface(world, stepC, sp);
-                    world.depositPheromone(this.c, this.r, "alarm", 0.22);
-                }
-            } else if (this.guardInside || sim.isRaining || isNight) {
+            } else if (this.guardInside || sim.isRaining || isWinter || (isNight && sp.diurnalOnly)) {
                 if (Math.hypot(this.c - world.queenCol, this.r - world.queenRow) > 6) {
                     this._enterOrFollow(world, world.distToQueen, sp);
                 } else {
@@ -1229,7 +2017,7 @@ class Ant {
                 if (this.r >= world.surfaceRow) {
                     this._moveAlongField(world, world.distToSurface);
                 } else {
-                    if (Math.abs(this.c - world.nestCol) > 18 || Math.random() < 0.05) this.dirX *= -1;
+                    if (Math.abs(this.c - world.nestCol) > 16 || Math.random() < 0.05) this.dirX *= -1;
                     this._tryStepSurface(world, this.dirX, sp);
                 }
             }
@@ -1237,7 +2025,6 @@ class Ant {
             return;
         }
 
-        // 2. DIGGER
         if (this.caste === "digger") {
             if (this.carrying === "dirt") {
                 world.depositPheromone(this.c, this.r, "trail", 0.14);
@@ -1256,7 +2043,7 @@ class Ant {
                 return;
             }
 
-            if (this.r < world.surfaceRow + 5) {
+            if (this.r < world.surfaceRow + 4) {
                 this._enterOrFollow(world, world.distToQueen, sp);
                 this._finalizeStep(oldC, oldR, world);
                 return;
@@ -1267,7 +2054,12 @@ class Ant {
                 this.digDirR = Math.sign(world.digNudge.row - this.r);
             } else if (Math.random() < 0.18) {
                 this.digDirC = Math.floor(Math.random() * 3) - 1;
-                this.digDirR = Math.random() < 0.60 ? 1 : (Math.random() < 0.6 ? 0 : -1);
+                // Wood-boring Carpenter ants prefer smoother horizontal galleries along the wood grain!
+                if (sp.nestType === "wood_log") {
+                    this.digDirR = Math.random() < 0.28 ? 1 : (Math.random() < 0.8 ? 0 : -1);
+                } else {
+                    this.digDirR = Math.random() < 0.58 ? 1 : (Math.random() < 0.65 ? 0 : -1);
+                }
             }
             if (this.digDirC === 0 && this.digDirR === 0) this.digDirR = 1;
 
@@ -1288,19 +2080,32 @@ class Ant {
             return;
         }
 
-        // 3. FORAGER
+        // FORAGER
+        if (sp.monomorphic && sim.raiders.length > 0 && !this.carrying) {
+            const target = sim.raiders[0];
+            if (this.r >= world.surfaceRow) {
+                this._moveAlongField(world, world.distToSurface);
+            } else {
+                const stepC = target.c > this.c ? 1 : (target.c < this.c ? -1 : 0);
+                this._tryStepSurface(world, stepC, sp);
+            }
+            this._finalizeStep(oldC, oldR, world);
+            return;
+        }
+
         if (this.carrying === "food") {
             world.depositPheromone(this.c, this.r, "food", 0.42);
-            const useGranary = !sim.species.usesFungus && world.distToGranary[world.idx(this.c, this.r)] < 65535;
-            const targetField = useGranary ? world.distToGranary : world.distToQueen;
-            const targetC = useGranary ? world.granaryCol : world.queenCol;
-            const targetR = useGranary ? world.granaryRow : world.queenRow;
+            const useSideChamber = world.granaryCarved && world.distToGranary[world.idx(this.c, this.r)] < 65535;
+            const targetField = useSideChamber ? world.distToGranary : world.distToQueen;
+            const targetC = useSideChamber ? world.granaryCol : world.queenCol;
+            const targetR = useSideChamber ? world.granaryRow : world.queenRow;
 
             this._enterOrFollow(world, targetField, sp);
             if (Math.hypot(this.c - targetC, this.r - targetR) <= 4) {
                 this.carrying = null;
+                this.crop = 0.95;
                 this.surfaceTimer = 0;
-                this.restTimer = 14 + Math.floor(Math.random() * 18);
+                this.restTimer = 16 + Math.floor(Math.random() * 16);
                 sim.deliverFood();
                 if (sim.pendingWaste > 0) {
                     sim.pendingWaste--;
@@ -1308,15 +2113,17 @@ class Ant {
                 }
             }
         } else {
-            const hasFoodOrAphids = sim.foods.length > 0 || (sp.tendsAphids && sim.aphidHoneydew > 0);
-            const shouldShelter = sim.isRaining || isNight || this.restTimer > 0 || (!hasFoodOrAphids && this.surfaceTimer > 35);
+            const hasFoodOrAphids = sim.foods.length > 0 || (sp.tendsAphids && !isWinter && sim.aphidHoneydew > 0);
+            // Nocturnal desert Honeypots stay active at night; diurnal Harvesters strictly shelter at night!
+            const nightShelter = isNight && !sp.nocturnalForager && (sp.diurnalOnly || Math.random() < 0.72);
+            const shouldShelter = sim.isRaining || nightShelter || this.restTimer > 0 || (!hasFoodOrAphids && !activeLadybug && this.surfaceTimer > 35);
             if (shouldShelter) {
                 if (this.restTimer > 0) this.restTimer--;
                 if (Math.hypot(this.c - world.queenCol, this.r - world.queenRow) > 6) {
                     this._enterOrFollow(world, world.distToQueen, sp);
                 } else {
                     this._wanderUnderground(world);
-                    if (!sim.isRaining && !isNight && this.restTimer <= 0 && hasFoodOrAphids) {
+                    if (!sim.isRaining && !nightShelter && this.restTimer <= 0 && hasFoodOrAphids) {
                         this.surfaceTimer = 0;
                     }
                 }
@@ -1336,13 +2143,14 @@ class Ant {
 
                 if (sim.tryPickupFood(this.c, this.r)) {
                     this.carrying = "food";
+                    this.crop = 0.95;
                     this.surfaceTimer = 0;
                     world.depositPheromone(this.c, this.r, "food", 0.6);
                     this._finalizeStep(oldC, oldR, world);
                     return;
                 }
 
-                if (sp.tendsAphids && Math.abs(this.c - world.aphidPlantCol) <= 1) {
+                if (sp.tendsAphids && !isWinter && Math.abs(this.c - world.aphidPlantCol) <= 1) {
                     if (activeLadybug || sim.aphidHoneydew > 0) {
                         this.climbState = "up";
                         this.climbBranch = activeLadybug ? activeLadybug.branch : Math.floor(Math.random() * 3);
@@ -1351,14 +2159,16 @@ class Ant {
                     }
                 }
 
-                if (sim.foods.length > 0 && Math.random() < 0.16) {
+                if (activeLadybug && sp.tendsAphids) {
+                    if (world.aphidPlantCol !== this.c) this.dirX = Math.sign(world.aphidPlantCol - this.c);
+                } else if (sim.foods.length > 0 && Math.random() < 0.18) {
                     let nearest = sim.foods[0], bestD = Math.abs(nearest.c - this.c);
                     for (let i = 1; i < sim.foods.length; i++) {
                         const d = Math.abs(sim.foods[i].c - this.c);
                         if (d < bestD) { bestD = d; nearest = sim.foods[i]; }
                     }
                     if (nearest.c !== this.c) this.dirX = Math.sign(nearest.c - this.c);
-                } else if (sp.tendsAphids && (sim.aphidHoneydew > 0 || activeLadybug) && Math.random() < 0.18) {
+                } else if (sp.tendsAphids && !isWinter && sim.aphidHoneydew > 0 && Math.random() < 0.18) {
                     if (world.aphidPlantCol !== this.c) this.dirX = Math.sign(world.aphidPlantCol - this.c);
                 } else if (Math.random() < 0.03 || this.c <= 3 || this.c >= world.cols - 4) {
                     this.dirX *= -1;
@@ -1502,7 +2312,7 @@ class Ant {
 }
 
 /**
- * MODULE 6: Main Game Controller with Delta-Time Loop, Pause & Speed Controls
+ * MODULE 7: Main Game Controller (Natural Species Architectures, HD Sprites & Nuptial Flights!)
  */
 class AntFarmGame {
     constructor(canvas, logger, sound) {
@@ -1511,11 +2321,13 @@ class AntFarmGame {
         this.logger = logger;
         this.sound = sound;
         this.activeTool = "food";
-        this.speedIndex = 2; // Default: 1x (true 60Hz reference; 0.25x and 0.5x are 1 tap away)
+        this.speedIndex = 2;
         this.isPaused = false;
         this.isRaining = false;
         this.showPheromones = false;
-        this.timeOfDay = 0.28;
+        this.timeOfDay = 0.25;
+        this.seasonIndex = 0;
+        this.seasonDayCounter = 0;
         this.maxAnts = 220;
         this.tick = 0;
         this.tickAccum = 0;
@@ -1524,13 +2336,17 @@ class AntFarmGame {
         this.hudRefreshAccum = 0;
 
         this.raindrops = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random() }));
+        this.snowflakes = Array.from({ length: 42 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 1.4 }));
         this.mistParticles = [];
+        this.trophFx = [];
+        this.alates = []; // Winged Princesses (Gynes) & Drones for Nuptial Flights!
         this.ladybugs = [];
+        this.broodItems = [];
         this.aphidHoneydew = 8;
 
-        this.stats = { days: 1, soilDug: 0, foodHarvested: 0, raidersDefeated: 0 };
+        this.stats = { days: 1, soilDug: 0, foodHarvested: 0, raidersDefeated: 0, trophallaxis: 0, alatesFlown: 0 };
         this.pendingWaste = 0;
-        this.refusePileCount = 2;
+        this.refusePileCount = 0;
 
         this.cam = { scale: 1.0, offsetX: 0, offsetY: 0 };
         this.pointers = new Map();
@@ -1545,9 +2361,10 @@ class AntFarmGame {
             this.resetColony("acrobat");
             document.getElementById("species-modal").classList.remove("hidden");
         } else {
-            showToast("v2.6.0 ready! Use Pause & 0.25x-4x speed controls.");
+            showToast("v2.9.0 ready! Pinch-zoom to inspect species anatomy & chambers.");
         }
         this._syncSpeedUI();
+        this._syncSeasonUI();
 
         setInterval(() => this.saveColony(false), 15000);
         document.addEventListener("visibilitychange", () => {
@@ -1558,8 +2375,68 @@ class AntFarmGame {
         window.addEventListener("resize", () => this._resize());
     }
 
-    get speedMult() {
-        return this.isPaused ? 0 : SPEED_PRESETS[this.speedIndex].mult;
+    get speedMult() { return this.isPaused ? 0 : SPEED_PRESETS[this.speedIndex].mult; }
+    get currentSeason() { return SEASONS[this.seasonIndex]; }
+
+    isInDiapause() {
+        return this.currentSeason.key === "winter" && this.species && this.species.doesDiapause && this.queen && this.queen.phase === "established";
+    }
+
+    /** Launches a Nuptial Flight: Winged Princesses (Gynes) & Drones emerge from the nest and soar into the sky! */
+    launchNuptialFlight(manual = false) {
+        if (this.world.entranceSealed || this.queen.phase !== "established") {
+            if (manual) showToast("Wait for your founding Queen to establish her nest first!");
+            return;
+        }
+        const cs = this.world.cellSize;
+        const startX = (this.world.nestCol + 1) * cs;
+        const startY = this.world.queenRow * cs;
+        const count = manual ? 10 : 7;
+
+        for (let i = 0; i < count; i++) {
+            const isPrincess = i % 2 === 0;
+            this.alates.push({
+                x: startX + (Math.random() - 0.5) * 8,
+                y: startY + (Math.random() - 0.5) * 6,
+                phase: "climbing", // 'climbing' -> 'buzzing' -> 'flying'
+                buzzTimer: 16 + Math.random() * 28,
+                vx: (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.75),
+                vy: -(0.65 + Math.random() * 0.55),
+                isPrincess,
+                wingPhase: Math.random() * Math.PI * 2
+            });
+        }
+        showToast(`Nuptial Flight! ${count} winged Alates swarming out to mate!`);
+        this.sound.playFlightBuzz();
+    }
+
+    advanceSeason(notify = true) {
+        this.seasonIndex = (this.seasonIndex + 1) % SEASONS.length;
+        this.seasonDayCounter = 0;
+        this.world.seasonGrassColor = this.currentSeason.grassColor;
+        this.world.terrainDirty = true;
+        this._syncSeasonUI();
+        if (notify) {
+            if (this.currentSeason.key === "winter") {
+                showToast(this.species.doesDiapause
+                    ? "Winter arrived! Temperate colony entering Diapause."
+                    : "Winter arrived! Colony slowing down indoors.");
+            } else if (this.currentSeason.key === "summer" && this.ants.length >= 10) {
+                this.launchNuptialFlight(false);
+            } else if (this.currentSeason.key === "spring") {
+                showToast("Spring thaw! Diapause ends and brood growth accelerates!");
+            } else {
+                showToast(`Season changed to ${this.currentSeason.name}!`);
+            }
+        }
+    }
+
+    _syncSeasonUI() {
+        const pill = document.getElementById("season-pill");
+        if (!pill) return;
+        const s = this.currentSeason;
+        pill.className = s.key;
+        pill.textContent = this.isInDiapause() ? "Winter (Diapause)" : s.name;
     }
 
     setSpeedIndex(idx, notify = false) {
@@ -1593,6 +2470,25 @@ class AntFarmGame {
         document.querySelectorAll(".spd-pill").forEach(pill => {
             pill.classList.toggle("active", !this.isPaused && Number(pill.dataset.speedIdx) === this.speedIndex);
         });
+    }
+
+    _getStageText() {
+        if (!this.queen) return "Founding";
+        if (this.alates.length > 0) return "Nuptial Flight Swarm!";
+        if (this.isInDiapause()) return "Winter Diapause Cluster";
+        const p = this.queen.phase;
+        if (p === "searching") return "Queen Searching for Site";
+        if (p === "digging_shaft") return "Queen Digging Burrow";
+        if (p === "carving_chamber") return "Carving Founding Cell";
+        if (p === "foraging" || p === "returning") return "Semi-Claustral Foraging";
+        if (p === "founding") {
+            return this.world.entranceSealed
+                ? `Claustral Founding (${this.broodItems.length} Brood)`
+                : `Founding (${this.broodItems.length} Brood)`;
+        }
+        if (this.ants.length < 8) return "Nanitic Stage";
+        if (this.ants.length < 16) return "Growing Colony";
+        return "Mature Colony";
     }
 
     _resize() {
@@ -1629,6 +2525,11 @@ class AntFarmGame {
         };
     }
 
+    spawnTrophallaxisFx(x, y) {
+        if (this.trophFx.length > 30) return;
+        this.trophFx.push({ x, y, life: 22, maxLife: 22 });
+    }
+
     spawnChemicalMistPx(x, y) {
         if (this.mistParticles.length > 48) return;
         this.mistParticles.push({
@@ -1647,7 +2548,7 @@ class AntFarmGame {
     }
 
     spawnLadybug(count = 1) {
-        if (!this.species.tendsAphids || this.ladybugs.length >= 4) return;
+        if (!this.species.tendsAphids || this.currentSeason.key === "winter" || this.ladybugs.length >= 4) return;
         const base = this.world.getShrubBasePos();
         for (let i = 0; i < count; i++) {
             const branch = Math.floor(Math.random() * SHRUB_BRANCHES.length);
@@ -1666,34 +2567,88 @@ class AntFarmGame {
         }
     }
 
+    _checkTrophallaxis() {
+        const n = this.ants.length;
+        if (n < 2) return;
+        const cs = this.world.cellSize;
+
+        for (let i = 0; i < n; i++) {
+            const a = this.ants[i];
+            if (a.climbState || a.caste === "replete" || a.trophTimer > 0 || a.trophCooldown > 0 || a.crop < 0.55) continue;
+
+            if (this.queen && (this.queen.phase === "established" || this.queen.phase === "founding") && this.queen.reserves < 85) {
+                if (Math.abs(a.c - this.queen.c) <= 2 && Math.abs(a.r - this.queen.r) <= 2) {
+                    a.crop -= 0.25;
+                    this.queen.reserves = Math.min(100, this.queen.reserves + 18);
+                    a.trophTimer = 20;
+                    a.trophCooldown = 70;
+                    a.targetAngle = Math.atan2(this.queen.r - a.r, this.queen.c - a.c);
+                    this.spawnTrophallaxisFx(((a.c + this.queen.c) * 0.5) * cs + 3, ((a.r + this.queen.r) * 0.5) * cs + 3);
+                    this.stats.trophallaxis++;
+                    continue;
+                }
+            }
+
+            for (let j = i + 1; j < n; j++) {
+                const b = this.ants[j];
+                if (b.climbState || b.caste === "replete" || b.trophTimer > 0 || b.trophCooldown > 0 || b.crop > 0.38) continue;
+                if (Math.abs(a.c - b.c) <= 1 && Math.abs(a.r - b.r) <= 1) {
+                    const avg = (a.crop + b.crop) * 0.5;
+                    a.crop = avg; b.crop = avg;
+                    a.trophTimer = 20; b.trophTimer = 20;
+                    a.trophCooldown = 80; b.trophCooldown = 80;
+                    a.targetAngle = Math.atan2(b.r - a.r, b.c - a.c);
+                    b.targetAngle = Math.atan2(a.r - b.r, a.c - b.c);
+                    this.spawnTrophallaxisFx(((a.c + b.c) * 0.5) * cs + 3, ((a.r + b.r) * 0.5) * cs + 3);
+                    this.stats.trophallaxis++;
+                    break;
+                }
+            }
+        }
+    }
+
     saveColony(notify = false) {
         try {
             const payload = {
-                v: "2.6.0",
+                v: "2.9.0",
                 speciesKey: this.speciesKey,
                 speedIndex: this.speedIndex,
                 showPheromones: this.showPheromones,
                 timeOfDay: this.timeOfDay,
+                seasonIndex: this.seasonIndex,
+                seasonDayCounter: this.seasonDayCounter,
                 foodStored: this.foodStored,
-                brood: this.brood,
                 fungusSize: this.fungusSize,
                 aphidHoneydew: this.aphidHoneydew,
                 pendingWaste: this.pendingWaste,
                 refusePileCount: this.refusePileCount,
                 stats: this.stats,
+                broodItems: this.broodItems,
+                queen: {
+                    c: this.queen.c, r: this.queen.r, phase: this.queen.phase,
+                    reserves: this.queen.reserves, hasWings: this.queen.hasWings
+                },
                 cols: this.world.cols,
                 rows: this.world.rows,
                 surfaceRow: this.world.surfaceRow,
                 nestCol: this.world.nestCol,
                 queenCol: this.world.queenCol,
                 queenRow: this.world.queenRow,
+                pupaeCol: this.world.pupaeCol,
+                pupaeRow: this.world.pupaeRow,
+                pupaeCarved: this.world.pupaeCarved,
                 granaryCol: this.world.granaryCol,
                 granaryRow: this.world.granaryRow,
+                granaryCarved: this.world.granaryCarved,
+                deepCol: this.world.deepCol,
+                deepRow: this.world.deepRow,
+                deepCarved: this.world.deepCarved,
+                entranceSealed: this.world.entranceSealed,
                 refuseCol: this.world.refuseCol,
                 aphidPlantCol: this.world.aphidPlantCol,
                 cells: Array.from(this.world.cells),
                 foods: this.foods,
-                ants: this.ants.map(a => [a.c, a.r, a.caste, a.carrying])
+                ants: this.ants.map(a => [a.c, a.r, a.caste, a.carrying === "pupa" ? null : a.carrying, a.isNanitic ? 1 : 0, Math.round(a.age), Number(a.crop.toFixed(2))])
             };
             localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
             if (notify) showToast("Colony saved!");
@@ -1704,65 +2659,76 @@ class AntFarmGame {
 
     loadColony() {
         try {
-            let raw = localStorage.getItem(SAVE_KEY);
-            if (!raw) {
-                for (const key of LEGACY_SAVE_KEYS) {
-                    raw = localStorage.getItem(key);
-                    if (raw) break;
-                }
-            }
+            const raw = localStorage.getItem(SAVE_KEY);
             if (!raw) return false;
             const d = JSON.parse(raw);
-            if (!d || !d.cells || !SPECIES_CONFIG[d.speciesKey]) return false;
+            if (!d || !d.cells || !SPECIES_CONFIG[d.speciesKey] || !d.queen) return false;
 
             this.speciesKey = d.speciesKey;
             this.species = SPECIES_CONFIG[this.speciesKey];
-            if (typeof d.speedIndex === "number" && d.speedIndex >= 0 && d.speedIndex < SPEED_PRESETS.length) {
-                this.speedIndex = d.speedIndex;
-            } else {
-                this.speedIndex = d.realismMode ? 1 : 2;
-            }
+            this.speedIndex = (typeof d.speedIndex === "number" && d.speedIndex >= 0 && d.speedIndex < SPEED_PRESETS.length) ? d.speedIndex : 2;
             this.showPheromones = !!d.showPheromones;
-            this.timeOfDay = d.timeOfDay ?? 0.28;
-            this.foodStored = d.foodStored ?? 6;
-            this.brood = d.brood ?? 4;
+            this.timeOfDay = d.timeOfDay ?? 0.25;
+            this.seasonIndex = (typeof d.seasonIndex === "number" && d.seasonIndex >= 0 && d.seasonIndex < SEASONS.length) ? d.seasonIndex : 0;
+            this.seasonDayCounter = d.seasonDayCounter ?? 0;
+            this.foodStored = d.foodStored ?? 0;
             this.fungusSize = d.fungusSize ?? 0;
             this.aphidHoneydew = d.aphidHoneydew ?? 8;
             this.pendingWaste = d.pendingWaste ?? 0;
-            this.refusePileCount = d.refusePileCount ?? 2;
-            this.stats = d.stats || { days: 1, soilDug: 0, foodHarvested: 0, raidersDefeated: 0 };
+            this.refusePileCount = d.refusePileCount ?? 0;
+            this.stats = d.stats || { days: 1, soilDug: 0, foodHarvested: 0, raidersDefeated: 0, trophallaxis: 0, alatesFlown: 0 };
+            if (typeof this.stats.alatesFlown !== "number") this.stats.alatesFlown = 0;
+            this.broodItems = (Array.isArray(d.broodItems) ? d.broodItems : []).map(b => ({
+                stage: b.stage || "egg", progress: b.progress || 0, isNanitic: !!b.isNanitic, zone: b.zone || "humid"
+            }));
 
-            this.world = new SoilWorld(this.canvas.width, this.canvas.height, 6);
+            this.world = new SoilWorld(this.canvas.width, this.canvas.height, this.species, 6);
+            this.world.seasonGrassColor = this.currentSeason.grassColor;
             if (d.cols === this.world.cols && d.rows === this.world.rows && d.cells.length === this.world.cells.length) {
                 this.world.cells = Uint8Array.from(d.cells);
                 this.world.surfaceRow = d.surfaceRow;
                 this.world.nestCol = d.nestCol;
                 this.world.queenCol = d.queenCol ?? d.nestCol;
                 this.world.queenRow = d.queenRow;
+                if (d.pupaeCol) this.world.pupaeCol = d.pupaeCol;
+                if (d.pupaeRow) this.world.pupaeRow = d.pupaeRow;
+                this.world.pupaeCarved = !!d.pupaeCarved;
                 if (d.granaryCol) this.world.granaryCol = d.granaryCol;
                 if (d.granaryRow) this.world.granaryRow = d.granaryRow;
+                this.world.granaryCarved = !!d.granaryCarved;
+                if (d.deepCol) this.world.deepCol = d.deepCol;
+                if (d.deepRow) this.world.deepRow = d.deepRow;
+                this.world.deepCarved = !!d.deepCarved;
+                this.world.entranceSealed = !!d.entranceSealed;
                 if (d.refuseCol) this.world.refuseCol = d.refuseCol;
                 if (d.aphidPlantCol) this.world.aphidPlantCol = d.aphidPlantCol;
             }
-            this.world.ensureCoreChambersOpen();
             this.world.terrainDirty = true;
             this.world.rebuildNavigation();
 
+            this.queen = new FoundingQueen(d.queen.c, d.queen.r, this.species);
+            this.queen.phase = d.queen.phase || "founding";
+            this.queen.reserves = d.queen.reserves ?? 60;
+            this.queen.hasWings = !!d.queen.hasWings;
+
             this.foods = (Array.isArray(d.foods) ? d.foods : []).map(f => ({
-                c: f.c,
-                r: this.world.getSurfaceYCol(f.c),
-                units: f.units
+                c: f.c, r: this.world.getSurfaceYCol(f.c), units: f.units
             }));
             this.raiders = [];
             this.ladybugs = [];
             this.mistParticles = [];
+            this.trophFx = [];
+            this.alates = [];
             this.ants = (d.ants || []).map(arr => {
                 const a = new Ant(
                     Math.min(this.world.cols - 2, Math.max(1, arr[0])),
                     Math.min(this.world.rows - 2, Math.max(1, arr[1])),
-                    arr[2] || "forager"
+                    arr[2] || "forager",
+                    !!arr[4]
                 );
                 a.carrying = arr[3] || null;
+                a.age = arr[5] || 0;
+                a.crop = typeof arr[6] === "number" ? arr[6] : 0.55;
                 return a;
             });
 
@@ -1772,6 +2738,7 @@ class AntFarmGame {
             document.getElementById("hud-food-label").innerHTML =
                 `${this.species.foodLabel}:<span id="hud-food">${this.foodStored}</span>`;
             this._syncSpeedUI();
+            this._syncSeasonUI();
             return true;
         } catch (err) {
             this.logger.logError("loadColony", "MEDIUM", "LoadError", err.message, err.stack);
@@ -1783,52 +2750,104 @@ class AntFarmGame {
         try {
             this.speciesKey = speciesKey;
             this.species = SPECIES_CONFIG[speciesKey];
-            this.world = new SoilWorld(this.canvas.width, this.canvas.height, 6);
-            if (this.species.usesCarton) {
-                this.world.applyCartonLiningAround(this.world.queenCol, this.world.queenRow, 7);
-                this.world.applyCartonLiningAround(this.world.granaryCol, this.world.granaryRow, 5);
-            }
+            this.seasonIndex = 0;
+            this.seasonDayCounter = 0;
+            this.world = new SoilWorld(this.canvas.width, this.canvas.height, this.species, 6);
+            this.world.seasonGrassColor = this.currentSeason.grassColor;
             this.world.rebuildNavigation();
             this.world.rebuildTerrainCache();
 
+            const startCol = Math.max(8, this.world.nestCol - 11);
+            this.queen = new FoundingQueen(startCol, this.world.getSurfaceYCol(startCol), this.species);
+
             this.ants = [];
+            this.broodItems = [];
             this.foods = [];
             this.raiders = [];
             this.ladybugs = [];
             this.mistParticles = [];
-            this.foodStored = 6;
-            this.brood = 4;
-            this.fungusSize = this.species.usesFungus ? 10 : 0;
-            this.aphidHoneydew = this.species.tendsAphids ? 10 : 0;
-            this.pendingWaste = 1;
-            this.refusePileCount = 2;
-            this.stats = { days: 1, soilDug: 0, foodHarvested: 0, raidersDefeated: 0 };
+            this.trophFx = [];
+            this.alates = [];
+            this.foodStored = 0;
+            this.fungusSize = 0;
+            this.aphidHoneydew = this.species.tendsAphids ? 6 : 0;
+            this.pendingWaste = 0;
+            this.refusePileCount = 0;
+            this.timeOfDay = 0.22;
+            this.stats = { days: 1, soilDug: 0, foodHarvested: 0, raidersDefeated: 0, trophallaxis: 0, alatesFlown: 0 };
 
-            for (let i = 0; i < 36; i++) this._spawnAntByRatio();
-            this.dropFood(Math.floor(this.world.cols * 0.2), 20);
-            this.dropFood(Math.floor(this.world.cols * 0.8), 20);
+            this.dropFood(Math.floor(this.world.cols * 0.28), 16);
+            this.dropFood(Math.floor(this.world.cols * 0.72), 16);
 
             document.getElementById("btn-species").textContent = this.species.name;
             document.getElementById("hud-food-label").innerHTML =
                 `${this.species.foodLabel}:<span id="hud-food">${this.foodStored}</span>`;
+            this._syncSeasonUI();
             this.saveColony(false);
         } catch (err) {
             this.logger.logError("resetColony", "HIGH", "InitError", err.message, err.stack);
         }
     }
 
-    _spawnAntByRatio() {
+    _ecloseFromPupa(isNanitic, zone) {
         if (this.ants.length >= this.maxAnts) return;
-        const r = Math.random();
-        let caste = "forager";
-        if (r < this.species.soldierRatio) caste = "soldier";
-        else if (r < this.species.soldierRatio + this.species.diggerRatio) caste = "digger";
+        let caste = "nurse";
 
-        this.ants.push(new Ant(
-            this.world.queenCol + Math.floor(Math.random() * 5) - 2,
-            this.world.queenRow,
-            caste
-        ));
+        if (isNanitic) {
+            caste = this.ants.length === 0 ? "nurse" : "forager";
+        } else if (
+            this.species.usesRepletes &&
+            this.world.granaryCarved &&
+            this.ants.filter(a => a.caste === "replete").length < Math.min(7, 1 + Math.floor(this.foodStored / 3))
+        ) {
+            // Honeypot Ant: Elect a worker to become a living golden Replete hanging from the ceiling!
+            const repCount = this.ants.filter(a => a.caste === "replete").length;
+            const rc = this.world.granaryCol - 3 + (repCount % 7);
+            const rr = this.world.granaryRow - 2 + (repCount % 2 === 0 ? 0 : 1);
+            const rep = new Ant(rc, rr, "replete", false);
+            rep.crop = 0.85;
+            this.ants.push(rep);
+            if (repCount === 0) showToast("First golden Honeypot Replete hung from the larder ceiling!");
+            return;
+        } else if (
+            !this.species.monomorphic &&
+            this.ants.length >= this.species.majorUnlockAt &&
+            Math.random() < this.species.majorRatio
+        ) {
+            caste = "major";
+        } else {
+            const nurses = this.ants.filter(a => a.caste === "nurse").length;
+            caste = nurses < Math.max(2, Math.floor(this.ants.length * 0.24)) ? "nurse" : (Math.random() < 0.40 ? "digger" : "forager");
+        }
+
+        const baseCol = (zone === "dry" && this.world.pupaeCarved) ? this.world.pupaeCol : this.world.queenCol;
+        const baseRow = (zone === "dry" && this.world.pupaeCarved) ? this.world.pupaeRow : this.world.queenRow;
+        const spawnC = Math.max(2, Math.min(this.world.cols - 3, baseCol + Math.floor(Math.random() * 3) - 1));
+        this.ants.push(new Ant(spawnC, baseRow, caste, isNanitic));
+
+        if (this.world.entranceSealed && this.ants.length >= 2) {
+            this.world.openClaustralEntrance();
+            this.world.rebuildNavigation();
+            this.ants[this.ants.length - 1].caste = "forager";
+            this.sound.playDig();
+        }
+
+        // Organic Chamber Architecture Milestones:
+        if (!this.world.pupaeCarved && this.ants.length >= 4) {
+            this.world.carvePupaeNursery();
+            this.world.rebuildNavigation();
+            showToast(`Workers carved the ${this.species.chamberNames.upper}!`);
+        }
+        if (!this.world.granaryCarved && this.ants.length >= 6) {
+            this.world.carveGranaryChamber();
+            this.world.rebuildNavigation();
+            showToast(`Workers excavated the ${this.species.chamberNames.side}!`);
+        }
+        if (!this.world.deepCarved && this.ants.length >= 9) {
+            this.world.carveDeepSpecialtyChamber();
+            this.world.rebuildNavigation();
+            showToast(`Colony expanded into the ${this.species.chamberNames.deep}!`);
+        }
     }
 
     dropFood(col, units = 18) {
@@ -1851,15 +2870,19 @@ class AntFarmGame {
     deliverFood() {
         this.foodStored += 1;
         this.stats.foodHarvested++;
-        if (this.species.usesFungus) this.fungusSize = Math.min(40, this.fungusSize + 1);
-        if (this.foodStored >= this.species.broodCost) {
-            this.foodStored -= this.species.broodCost;
-            this.brood += 1;
-            if (Math.random() < 0.4) this.pendingWaste++;
-        }
+        if (this.species.usesFungus) this.fungusSize = Math.min(44, this.fungusSize + 1.3);
+        if (Math.random() < 0.25) this.pendingWaste++;
     }
 
     spawnRaid(col) {
+        if (this.world.entranceSealed || this.ants.length < 2) {
+            showToast("Let your founding Queen raise her first Nanitics before triggering a raid!");
+            return;
+        }
+        if (this.currentSeason.key === "winter") {
+            showToast("Too cold for surface raids in Winter!");
+            return;
+        }
         if (this.species.tendsAphids && Math.abs(col - this.world.aphidPlantCol) <= 8) {
             this.spawnLadybug(2);
             showToast("Ladybugs attacking the Aphid Shrub!");
@@ -1981,7 +3004,6 @@ class AntFarmGame {
             });
         });
 
-        // Pause & Speed Controls (HUD + Pause Banner + Menu Pills)
         document.getElementById("btn-pause").addEventListener("click", () => {
             this.sound.unlock();
             this.togglePause();
@@ -2001,6 +3023,22 @@ class AntFarmGame {
                 this.setSpeedIndex(Number(pill.dataset.speedIdx), true);
                 this.sound.playClick(300 + this.speedIndex * 55);
             });
+        });
+
+        document.getElementById("season-pill").addEventListener("click", () => {
+            this.sound.unlock();
+            this.advanceSeason(true);
+            this.sound.playClick(380);
+        });
+        document.getElementById("btn-next-season").addEventListener("click", () => {
+            this.sound.unlock();
+            this.advanceSeason(true);
+            document.getElementById("logs-modal").classList.add("hidden");
+        });
+        document.getElementById("btn-nuptial").addEventListener("click", () => {
+            this.sound.unlock();
+            document.getElementById("logs-modal").classList.add("hidden");
+            this.launchNuptialFlight(true);
         });
 
         const scentBtn = document.getElementById("btn-scent");
@@ -2044,10 +3082,13 @@ class AntFarmGame {
         const logsModal = document.getElementById("logs-modal");
         document.getElementById("btn-logs").addEventListener("click", () => {
             this.sound.unlock();
-            document.getElementById("st-days").textContent = this.stats.days;
-            document.getElementById("st-dug").textContent = this.stats.soilDug;
-            document.getElementById("st-food").textContent = this.stats.foodHarvested;
-            document.getElementById("st-raids").textContent = this.stats.raidersDefeated;
+            const eggs = this.broodItems.filter(b => b.stage === "egg").length;
+            const larvae = this.broodItems.filter(b => b.stage === "larva").length;
+            const pupae = this.broodItems.filter(b => b.stage === "pupa").length;
+            document.getElementById("st-days").textContent = `Day ${this.stats.days} (${this.currentSeason.name})`;
+            document.getElementById("st-brood-detail").textContent = `${eggs}E / ${larvae}L / ${pupae}P`;
+            document.getElementById("st-special").textContent = this.stats.alatesFlown;
+            document.getElementById("st-troph").textContent = this.stats.trophallaxis;
             this._syncSpeedUI();
             logsModal.classList.remove("hidden");
         });
@@ -2058,13 +3099,12 @@ class AntFarmGame {
         });
         document.getElementById("btn-clear-save").addEventListener("click", () => {
             localStorage.removeItem(SAVE_KEY);
-            LEGACY_SAVE_KEYS.forEach(k => localStorage.removeItem(k));
             logsModal.classList.add("hidden");
             speciesModal.classList.remove("hidden");
-            showToast("Save cleared. Pick a new species!");
+            showToast("Choose a species for a new solo Founding Queen!");
         });
         document.getElementById("btn-test-ping").addEventListener("click", () => {
-            this.logger.logError("WebhookTest", "LOW", "TestPing", "Live Google Sheets sync verified from v2.6.0 PWA", "No stack");
+            this.logger.logError("WebhookTest", "LOW", "TestPing", "Live Google Sheets sync verified from v2.9.0 PWA", "No stack");
             logsModal.classList.add("hidden");
             showToast("Test ping sent! Check Error_Log tab.");
         });
@@ -2074,20 +3114,59 @@ class AntFarmGame {
         });
     }
 
-    /** Executes discrete world timers at a consistent 60Hz-normalized simulation tick rate. */
+    _stepBroodLifecycle() {
+        const dur = this.species.broodDuration;
+        const nurseCount = this.ants.filter(a => a.caste === "nurse").length;
+        const inDiapause = this.isInDiapause();
+        const seasonMult = inDiapause ? 0.0 : (this.currentSeason.key === "winter" ? 0.45 : this.currentSeason.broodMult);
+        if (seasonMult <= 0) return;
+
+        const careRate = ((1.0 + Math.min(0.6, nurseCount * 0.12)) * seasonMult) / dur;
+
+        for (let i = this.broodItems.length - 1; i >= 0; i--) {
+            const b = this.broodItems[i];
+            if (b.stage === "egg") {
+                b.progress += careRate * 1.1;
+                if (b.progress >= 1.0) { b.stage = "larva"; b.progress = 0; }
+            } else if (b.stage === "larva") {
+                const fed = b.isNanitic || this.foodStored > 0 || this.fungusSize > 3 || this.queen.reserves > 5;
+                if (fed) {
+                    b.progress += careRate * 0.9;
+                    if (b.progress >= 1.0) { b.stage = "pupa"; b.progress = 0; }
+                }
+            } else if (b.stage === "pupa") {
+                const dryBonus = b.zone === "dry" ? 1.3 : 1.0;
+                b.progress += careRate * dryBonus;
+                if (b.progress >= 1.0) {
+                    this.broodItems.splice(i, 1);
+                    this._ecloseFromPupa(b.isNanitic, b.zone);
+                }
+            }
+        }
+    }
+
     _stepDiscreteTick() {
         this.tick++;
 
         if (this.world.navDirty && this.tick % 8 === 0) this.world.rebuildNavigation();
         if (this.tick % 4 === 0) this.world.stepWater(this.isRaining);
         if (this.tick % 3 === 0) this.world.evaporatePheromones();
+        if (this.tick % 10 === 0) this._checkTrophallaxis();
+        this._stepBroodLifecycle();
 
         const isDay = this.timeOfDay >= 0.12 && this.timeOfDay <= 0.78;
-        if (this.species.tendsAphids && !this.isRaining && isDay) {
-            if (this.tick % 110 === 0 && this.aphidHoneydew < 15) this.aphidHoneydew++;
-            if (this.tick % 680 === 0 && this.ladybugs.length === 0 && this.aphidHoneydew >= 4) {
+        const isWinter = this.currentSeason.key === "winter";
+        if (this.species.tendsAphids && !this.isRaining && isDay && !isWinter) {
+            const regenTick = this.currentSeason.key === "summer" ? 85 : 115;
+            if (this.tick % regenTick === 0 && this.aphidHoneydew < 15) this.aphidHoneydew++;
+            if (this.tick % 680 === 0 && this.ants.length >= 4 && this.ladybugs.length === 0 && this.aphidHoneydew >= 4) {
                 this.spawnLadybug(1);
             }
+        }
+
+        // Natural Summer Nuptial Flight check on warm midday for mature colonies!
+        if (this.tick % 900 === 0 && this.currentSeason.key === "summer" && isDay && !this.isRaining && this.ants.length >= 12 && this.alates.length === 0) {
+            this.launchNuptialFlight(false);
         }
 
         if (this.tick % 30 === 0 && this.world.checkQueenEvacuation()) {
@@ -2100,12 +3179,6 @@ class AntFarmGame {
             if (this.world.digNudge.ttl <= 0) this.world.digNudge = null;
         }
 
-        if (this.brood > 0 && this.tick % 110 === 0 && this.ants.length < this.maxAnts) {
-            this.brood -= 1;
-            this._spawnAntByRatio();
-        }
-
-        // Step ground raiders
         for (let i = this.raiders.length - 1; i >= 0; i--) {
             const r = this.raiders[i];
             if (r.slowTimer > 0) r.slowTimer--;
@@ -2128,10 +3201,13 @@ class AntFarmGame {
         this.hudRefreshAccum += baseDt;
         if (this.hudRefreshAccum >= 12) {
             this.hudRefreshAccum = 0;
-            document.getElementById("hud-ants").textContent = this.ants.length;
-            document.getElementById("hud-brood").textContent = this.brood;
+            document.getElementById("hud-ants").textContent = this.ants.length + 1;
+            document.getElementById("hud-brood").textContent = this.broodItems.length;
             const foodEl = document.getElementById("hud-food");
             if (foodEl) foodEl.textContent = this.foodStored;
+            const stEl = document.getElementById("stage-text");
+            if (stEl) stEl.textContent = this._getStageText();
+            this._syncSeasonUI();
         }
 
         const stepScale = baseDt * this.speedMult;
@@ -2140,9 +3216,12 @@ class AntFarmGame {
         this.simTime += stepScale;
         const prevTime = this.timeOfDay;
         this.timeOfDay = (this.timeOfDay + 0.00024 * stepScale) % 1.0;
-        if (this.timeOfDay < prevTime) this.stats.days++;
+        if (this.timeOfDay < prevTime) {
+            this.stats.days++;
+            this.seasonDayCounter++;
+            if (this.seasonDayCounter >= DAYS_PER_SEASON) this.advanceSeason(true);
+        }
 
-        // Advance discrete ticks cleanly regardless of 60Hz/120Hz display refresh rate
         this.tickAccum += stepScale;
         let discreteLoops = 0;
         while (this.tickAccum >= 1.0 && discreteLoops < 6) {
@@ -2151,19 +3230,46 @@ class AntFarmGame {
             this._stepDiscreteTick();
         }
 
-        // Smoothly step every ant
+        if (this.queen) this.queen.step(this, stepScale);
         for (let i = 0; i < this.ants.length; i++) this.ants[i].step(this, stepScale);
 
-        // Smoothly step flying & feeding Ladybugs
+        // Step Nuptial Flight Winged Alates (climbing shaft -> buzzing at entrance -> soaring into sky!)
+        const surfaceY = (this.world.surfaceRow - 0.8) * this.world.cellSize;
+        for (let i = this.alates.length - 1; i >= 0; i--) {
+            const al = this.alates[i];
+            al.wingPhase += 1.4 * stepScale;
+            if (al.phase === "climbing") {
+                al.y -= 0.75 * stepScale;
+                al.x += Math.sin(this.simTime * 0.2 + i) * 0.12 * stepScale;
+                if (al.y <= surfaceY) {
+                    al.y = surfaceY;
+                    al.phase = "buzzing";
+                }
+            } else if (al.phase === "buzzing") {
+                al.buzzTimer -= stepScale;
+                al.x += (al.vx * 0.18) * stepScale;
+                if (al.buzzTimer <= 0) {
+                    al.phase = "flying";
+                    this.stats.alatesFlown++;
+                }
+            } else {
+                al.x += al.vx * stepScale;
+                al.y += al.vy * stepScale + Math.sin(this.simTime * 0.35 + i) * 0.25 * stepScale;
+                if (al.y < -20 || al.x < -20 || al.x > this.canvas.width + 20) {
+                    this.alates.splice(i, 1);
+                }
+            }
+        }
+
         const isDay = this.timeOfDay >= 0.12 && this.timeOfDay <= 0.78;
+        const isWinter = this.currentSeason.key === "winter";
         for (let i = this.ladybugs.length - 1; i >= 0; i--) {
             const b = this.ladybugs[i];
             if (b.state === "flying") {
                 const dx = b.targetX - b.x, dy = b.targetY - b.y;
                 const d = Math.hypot(dx, dy);
                 if (d < 2.2) {
-                    b.x = b.targetX; b.y = b.targetY;
-                    b.state = "feeding";
+                    b.x = b.targetX; b.y = b.targetY; b.state = "feeding";
                 } else {
                     const spd = 1.05 * stepScale;
                     b.x += (dx / d) * spd;
@@ -2171,11 +3277,8 @@ class AntFarmGame {
                 }
             } else if (b.state === "feeding") {
                 b.eatTimer += stepScale;
-                if (b.eatTimer >= 120) {
-                    b.eatTimer -= 120;
-                    if (this.aphidHoneydew > 0) this.aphidHoneydew--;
-                }
-                if (this.isRaining || !isDay) b.state = "fleeing";
+                if (b.eatTimer >= 120) { b.eatTimer -= 120; if (this.aphidHoneydew > 0) this.aphidHoneydew--; }
+                if (this.isRaining || !isDay || isWinter) b.state = "fleeing";
                 if (b.hp <= 0) {
                     this.dropFood(this.world.aphidPlantCol, 12);
                     this.stats.raidersDefeated++;
@@ -2188,108 +3291,377 @@ class AntFarmGame {
             }
         }
 
-        // Smoothly step chemical mist particles
         for (let i = this.mistParticles.length - 1; i >= 0; i--) {
             const p = this.mistParticles[i];
-            p.x += p.vx * stepScale;
-            p.y += p.vy * stepScale;
-            p.r += 0.12 * stepScale;
-            p.life -= stepScale;
+            p.x += p.vx * stepScale; p.y += p.vy * stepScale; p.r += 0.12 * stepScale; p.life -= stepScale;
             if (p.life <= 0) this.mistParticles.splice(i, 1);
         }
 
-        // Smoothly step raindrops
-        if (this.isRaining) {
+        for (let i = this.trophFx.length - 1; i >= 0; i--) {
+            this.trophFx[i].life -= stepScale;
+            if (this.trophFx[i].life <= 0) this.trophFx.splice(i, 1);
+        }
+
+        if (this.isRaining && !isWinter) {
             for (let i = 0; i < this.raindrops.length; i++) {
                 const d = this.raindrops[i];
                 d.y += 0.036 * stepScale;
                 if (d.y > 1) { d.y = 0; d.x = Math.random(); }
             }
         }
+
+        if (isWinter) {
+            for (let i = 0; i < this.snowflakes.length; i++) {
+                const sf = this.snowflakes[i];
+                sf.y += 0.008 * stepScale;
+                sf.x = (sf.x + Math.sin(this.simTime * 0.04 + i) * 0.0008 * stepScale + 1) % 1;
+                if (sf.y > 1) { sf.y = 0; sf.x = Math.random(); }
+            }
+        }
     }
 
     _getSkyColor() {
         const daylight = Math.max(0, Math.sin(this.timeOfDay * Math.PI));
+        if (this.currentSeason.key === "winter") {
+            return `rgb(${Math.floor(28 + daylight * 82)},${Math.floor(38 + daylight * 98)},${Math.floor(54 + daylight * 116)})`;
+        }
         if (this.isRaining) {
             return `rgb(${Math.floor(22 + daylight * 38)},${Math.floor(28 + daylight * 46)},${Math.floor(38 + daylight * 62)})`;
+        }
+        if (this.species.nestType === "desert_replete" || this.species.nestType === "arid_crater") {
+            return `rgb(${Math.floor(22 + daylight * 98)},${Math.floor(24 + daylight * 130)},${Math.floor(40 + daylight * 155)})`;
+        }
+        if (this.currentSeason.key === "autumn") {
+            return `rgb(${Math.floor(20 + daylight * 74)},${Math.floor(22 + daylight * 102)},${Math.floor(36 + daylight * 135)})`;
         }
         return `rgb(${Math.floor(14 + daylight * 62)},${Math.floor(20 + daylight * 115)},${Math.floor(38 + daylight * 165)})`;
     }
 
-    _drawAntSprite(ctx, px, py, angle, legPhase, bodyColor, isSoldier, isAcrobat = false, gasterRaised = false, gasterColor = null) {
+    /**
+     * HD Species-Accurate Ant Renderer:
+     * Jointed legs, petiole waist, mandibles, compound eyes, plus real species anatomy:
+     * - Acrobat: Glossy pointed heart-shaped gaster + overhead gaster flagging
+     * - Leafcutter: Dorsal thoracic spines + giant bilobed Major head & big mandibles
+     * - Harvester: Stout sculpted rust-red body + psammophore beard hairs + seed-crusher Major head
+     * - Honeypot: Long slender golden legs + swollen translucent glowing amber-gold Replete balloon!
+     * - Carpenter: Glossy jet-black sculpted body + pale golden gaster hair bands + huge broad Major head
+     * - Fire Ant: Copper-red thorax & dark glossy gaster
+     */
+    _drawSpeciesAnt(ctx, px, py, angle, legPhase, sp, caste, scaleFactor, gasterRaised = false, hasWings = false, cropLevel = 0.5) {
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(angle);
-        const s = isSoldier ? 1.3 : 1.0;
+        const s = scaleFactor;
+        const isMajor = caste === "major";
+        const isQueen = caste === "queen";
+        const isReplete = caste === "replete";
+        const isRaider = caste === "raider";
 
-        ctx.strokeStyle = "#14100d";
-        ctx.lineWidth = 0.9;
-        const swing = Math.sin(legPhase) * 1.4 * s;
+        const headCol = isRaider ? "#8436e0" : (isQueen ? sp.queenColor : (isMajor ? sp.soldierColor : sp.headColor));
+        const thoraxCol = isRaider ? "#7229cc" : (isQueen ? sp.queenColor : (isMajor ? sp.soldierColor : sp.thoraxColor));
+        const gasterCol = isRaider ? "#4d178c" : sp.gasterColor;
+
+        // 1. Jointed 2-segment legs (extra long & slender for Honeypot!)
+        const legReach = sp.usesRepletes ? 4.2 : 3.3;
+        ctx.strokeStyle = "#120d0a";
+        ctx.lineWidth = Math.max(0.75, 0.85 * s);
+        ctx.lineCap = "round";
+        const swing = isReplete ? 0 : Math.sin(legPhase) * 1.45 * s;
         for (let i = -1; i <= 1; i++) {
-            const x = i * 1.6 * s;
-            const dir = i % 2 === 0 ? swing : -swing;
+            const x = i * 1.45 * s;
+            const d = i % 2 === 0 ? swing : -swing;
+            // Upper leg (femur + bent tibia)
             ctx.beginPath();
-            ctx.moveTo(x, 0); ctx.lineTo(x + dir, -3.2 * s);
-            ctx.moveTo(x, 0); ctx.lineTo(x - dir, 3.2 * s);
+            ctx.moveTo(x, -0.3 * s);
+            ctx.lineTo(x + d * 0.5, -legReach * 0.55 * s);
+            ctx.lineTo(x + d, -legReach * s);
+            // Lower leg
+            ctx.moveTo(x, 0.3 * s);
+            ctx.lineTo(x - d * 0.5, legReach * 0.55 * s);
+            ctx.lineTo(x - d, legReach * s);
             ctx.stroke();
         }
 
-        ctx.fillStyle = bodyColor;
+        // 2. Translucent Veined Wings (Founding Queen before shedding & Nuptial Flight Alates!)
+        if (hasWings) {
+            const wFlap = Math.sin(legPhase * 2.2) * 0.35;
+            ctx.fillStyle = "rgba(232, 244, 255, 0.50)";
+            ctx.strokeStyle = "rgba(185, 208, 232, 0.72)";
+            ctx.lineWidth = 0.55;
+            ctx.beginPath();
+            ctx.ellipse(-1.4 * s, -(2.1 + wFlap) * s, 4.1 * s, 1.25 * s, -0.28 - wFlap * 0.2, 0, Math.PI * 2);
+            ctx.ellipse(-1.4 * s, (2.1 + wFlap) * s, 4.1 * s, 1.25 * s, 0.28 + wFlap * 0.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // 3. Petiole waist + Thorax (with Leafcutter dorsal spines!)
+        ctx.fillStyle = thoraxCol;
         ctx.beginPath();
-        ctx.ellipse(0, 0, 1.2 * s, 0.9 * s, 0, 0, Math.PI * 2);
-        ctx.ellipse(2.0 * s, 0, 1.3 * s, 1.1 * s, 0, 0, Math.PI * 2);
+        ctx.ellipse(-1.15 * s, 0, 0.55 * s, 0.42 * s, 0, 0, Math.PI * 2); // Petiole node
+        ctx.ellipse(0.15 * s, 0, 1.35 * s, 0.88 * s, 0, 0, Math.PI * 2);  // Thorax
         ctx.fill();
 
-        if (isAcrobat) {
+        if (!isRaider && sp.hasSpines) {
+            ctx.strokeStyle = thoraxCol;
+            ctx.lineWidth = 0.9 * s;
+            ctx.beginPath();
+            ctx.moveTo(-0.3 * s, -0.5 * s); ctx.lineTo(-0.9 * s, -1.7 * s);
+            ctx.moveTo(0.4 * s, -0.5 * s);  ctx.lineTo(0.0 * s, -1.8 * s);
+            ctx.stroke();
+        }
+
+        // 4. Gaster / Abdomen (Species-Specific!)
+        if (isReplete) {
+            // HONEYPOT PHYSOGASTRIC REPLETE: Swollen translucent glowing amber-gold living honey orb!
+            const orbR = (2.6 + cropLevel * 2.2) * s;
+            const grad = ctx.createRadialGradient(-2.8 * s - orbR * 0.3, -orbR * 0.25, orbR * 0.15, -2.8 * s, 0, orbR);
+            grad.addColorStop(0, "#fff4a8");
+            grad.addColorStop(0.45, "#f5b82e");
+            grad.addColorStop(1, "#a85c0c");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(-2.6 * s, 0, orbR, 0, Math.PI * 2);
+            ctx.fill();
+            // Stretched dark tergite stripes across the golden honey sphere
+            ctx.strokeStyle = "rgba(75, 40, 10, 0.55)";
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.arc(-2.6 * s, 0, orbR * 0.82, -0.5, 0.5);
+            ctx.stroke();
+            // Glossy specular highlight
+            ctx.fillStyle = "rgba(255, 255, 240, 0.65)";
+            ctx.beginPath();
+            ctx.arc(-2.6 * s - orbR * 0.35, -orbR * 0.35, orbR * 0.24, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (!isRaider && sp.heartGaster) {
+            // ACROBAT ANT (Crematogaster): Glossy jet-black pointed heart-shaped gaster + overhead flagging!
             ctx.save();
             if (gasterRaised) {
-                ctx.translate(0.6 * s, -1.6 * s);
-                ctx.rotate(-0.45);
+                ctx.translate(0.7 * s, -1.7 * s);
+                ctx.rotate(-0.48);
             } else {
-                ctx.translate(-2.4 * s, 0);
+                ctx.translate(-2.45 * s, 0);
             }
-            ctx.fillStyle = gasterColor || "#261612";
+            ctx.fillStyle = gasterCol;
             ctx.beginPath();
-            const tipX = gasterRaised ? 2.4 * s : -2.2 * s;
-            const baseX = gasterRaised ? -1.0 * s : 1.1 * s;
+            const tipX = gasterRaised ? 2.5 * s : -2.3 * s;
+            const baseX = gasterRaised ? -1.0 * s : 1.15 * s;
             ctx.moveTo(tipX, 0);
-            ctx.quadraticCurveTo(baseX, -2.1 * s, baseX, 0);
-            ctx.quadraticCurveTo(baseX, 2.1 * s, tipX, 0);
+            ctx.quadraticCurveTo(baseX, -2.15 * s, baseX, 0);
+            ctx.quadraticCurveTo(baseX, 2.15 * s, tipX, 0);
             ctx.fill();
-
-            ctx.fillStyle = "rgba(255, 235, 200, 0.35)";
+            // Glossy highlight
+            ctx.fillStyle = "rgba(255, 235, 200, 0.38)";
             ctx.beginPath();
-            ctx.arc(gasterRaised ? 0.2 * s : -0.3 * s, -0.4 * s, 0.55 * s, 0, Math.PI * 2);
+            ctx.arc(gasterRaised ? 0.2 * s : -0.3 * s, -0.45 * s, 0.55 * s, 0, Math.PI * 2);
             ctx.fill();
-
             if (gasterRaised) {
                 ctx.fillStyle = "#f2eb6b";
                 ctx.beginPath();
-                ctx.arc(tipX, 0, 0.9 * s, 0, Math.PI * 2);
+                ctx.arc(tipX, 0, 0.95 * s, 0, Math.PI * 2);
                 ctx.fill();
             }
             ctx.restore();
         } else {
-            ctx.fillStyle = bodyColor;
+            // Standard sculpted oval gaster (enlarged for Queen)
+            const gx = isQueen ? -3.1 * s : -2.5 * s;
+            const grx = isQueen ? 2.4 * s : 1.85 * s;
+            const gry = isQueen ? 1.55 * s : 1.25 * s;
+            ctx.fillStyle = gasterCol;
             ctx.beginPath();
-            ctx.ellipse(-2.2 * s, 0, 1.8 * s, 1.2 * s, 0, 0, Math.PI * 2);
+            ctx.ellipse(gx, 0, grx, gry, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Carpenter Ant (Camponotus pennsylvanicus) pale golden gaster hair bands!
+            if (!isRaider && sp.goldenSetae) {
+                ctx.strokeStyle = "rgba(220, 200, 145, 0.52)";
+                ctx.lineWidth = 0.65 * s;
+                ctx.beginPath();
+                ctx.moveTo(gx - 0.5 * s, -gry * 0.72); ctx.lineTo(gx - 0.5 * s, gry * 0.72);
+                ctx.moveTo(gx + 0.5 * s, -gry * 0.78); ctx.lineTo(gx + 0.5 * s, gry * 0.78);
+                ctx.stroke();
+            }
+            // Glossy chitin sheen
+            ctx.fillStyle = "rgba(255, 240, 220, 0.24)";
+            ctx.beginPath();
+            ctx.ellipse(gx + 0.2 * s, -gry * 0.35, grx * 0.45, gry * 0.22, 0, 0, Math.PI * 2);
             ctx.fill();
         }
 
-        ctx.strokeStyle = bodyColor;
+        // 5. Head (Enlarged crushing/bilobed head for Majors!)
+        const headRx = isMajor ? 1.75 * s : 1.3 * s;
+        const headRy = isMajor ? 1.65 * s : 1.1 * s;
+        ctx.fillStyle = headCol;
         ctx.beginPath();
-        ctx.moveTo(2.8 * s, -0.5 * s); ctx.lineTo(4.4 * s, -1.6 * s);
-        ctx.moveTo(2.8 * s, 0.5 * s); ctx.lineTo(4.4 * s, 1.6 * s);
+        ctx.ellipse(2.15 * s, 0, headRx, headRy, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Harvester psammophore (beard hairs beneath head)
+        if (!isRaider && sp.hasBeard) {
+            ctx.strokeStyle = "rgba(235, 195, 145, 0.75)";
+            ctx.lineWidth = 0.65;
+            ctx.beginPath();
+            ctx.moveTo(2.0 * s, 0.8 * s); ctx.lineTo(2.4 * s, 1.9 * s);
+            ctx.moveTo(2.4 * s, 0.8 * s); ctx.lineTo(2.9 * s, 1.8 * s);
+            ctx.stroke();
+        }
+
+        // Compound eyes
+        ctx.fillStyle = "#0b0908";
+        ctx.beginPath();
+        ctx.arc(2.45 * s, -0.55 * headRy, 0.34 * s, 0, Math.PI * 2);
+        ctx.arc(2.45 * s, 0.55 * headRy, 0.34 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Curved Mandibles (oversized on Majors & Leafcutters!)
+        const mandLen = (isMajor || (!isRaider && sp.hasSpines)) ? 1.55 * s : 0.95 * s;
+        ctx.strokeStyle = "#1c120d";
+        ctx.lineWidth = (isMajor ? 1.1 : 0.75) * s;
+        ctx.beginPath();
+        ctx.moveTo(2.15 * s + headRx * 0.7, -0.45 * s);
+        ctx.quadraticCurveTo(2.15 * s + headRx + mandLen * 0.6, -0.8 * s, 2.15 * s + headRx + mandLen, -0.15 * s);
+        ctx.moveTo(2.15 * s + headRx * 0.7, 0.45 * s);
+        ctx.quadraticCurveTo(2.15 * s + headRx + mandLen * 0.6, 0.8 * s, 2.15 * s + headRx + mandLen, 0.15 * s);
         ctx.stroke();
+
+        // Elbowed Antennae
+        ctx.strokeStyle = headCol;
+        ctx.lineWidth = 0.72 * s;
+        ctx.beginPath();
+        ctx.moveTo(2.6 * s, -0.45 * s);
+        ctx.lineTo(3.6 * s, -1.25 * s);
+        ctx.lineTo(4.7 * s, -1.65 * s);
+        ctx.moveTo(2.6 * s, 0.45 * s);
+        ctx.lineTo(3.6 * s, 1.25 * s);
+        ctx.lineTo(4.7 * s, 1.65 * s);
+        ctx.stroke();
+
         ctx.restore();
+    }
+
+    /** Renders species-authentic surface biome architecture (Carton Stump, Crater, Gravel Turret, Wood Log, Rainforest Vents). */
+    _drawSurfaceBiomeProps(ctx, w, cs, skyH) {
+        const nt = this.species.nestType;
+        const nestX = (w.nestCol + 1) * cs;
+
+        if (nt === "carton_stump") {
+            // Gnarled tree stump + concentric pagoda-like papery carton eaves around the nest entrance!
+            ctx.fillStyle = "#5c3f24";
+            ctx.beginPath();
+            ctx.moveTo(nestX - 42, skyH + 2);
+            ctx.lineTo(nestX - 30, skyH - 22);
+            ctx.lineTo(nestX + 26, skyH - 18);
+            ctx.lineTo(nestX + 38, skyH + 2);
+            ctx.closePath();
+            ctx.fill();
+            // Pagoda-like papery carton canopy tucked inside stump hollow
+            ctx.fillStyle = "#967855";
+            ctx.beginPath();
+            ctx.ellipse(nestX - 10, skyH - 11, 16, 8, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#6e5235";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(nestX - 10, skyH - 11, 11, 0.2, Math.PI - 0.2);
+            ctx.arc(nestX - 10, skyH - 11, 6, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+        } else if (nt === "desert_replete") {
+            // Arid Desert Gravel Turret around entrance + Saguaro/prickly pear silhouette!
+            ctx.fillStyle = "#b08b5c";
+            ctx.beginPath();
+            ctx.moveTo(nestX - 16, skyH + 1);
+            ctx.lineTo(nestX - 8, skyH - 10);
+            ctx.lineTo(nestX + 8, skyH - 10);
+            ctx.lineTo(nestX + 16, skyH + 1);
+            ctx.closePath();
+            ctx.fill();
+            // Desert cactus in background
+            const cx = Math.min(this.canvas.width - 28, nestX + 78);
+            ctx.fillStyle = "#4d7845";
+            ctx.fillRect(cx - 3, skyH - 28, 6, 28);
+            ctx.fillRect(cx - 10, skyH - 20, 7, 4);
+            ctx.fillRect(cx - 10, skyH - 26, 4, 8);
+            ctx.fillRect(cx + 3, skyH - 16, 7, 4);
+            ctx.fillRect(cx + 6, skyH - 23, 4, 9);
+        } else if (nt === "arid_crater") {
+            // Harvester Pebble-Rimmed Crater + Arid Scrub Bush
+            ctx.fillStyle = "#9c7b52";
+            ctx.beginPath();
+            ctx.ellipse(nestX, skyH - 1, 20, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Dry scrub tuft
+            ctx.strokeStyle = "#7a6f3a";
+            ctx.lineWidth = 1.6;
+            const sx = Math.max(24, nestX - 72);
+            ctx.beginPath();
+            ctx.moveTo(sx, skyH); ctx.lineTo(sx - 8, skyH - 13);
+            ctx.moveTo(sx, skyH); ctx.lineTo(sx + 1, skyH - 16);
+            ctx.moveTo(sx, skyH); ctx.lineTo(sx + 9, skyH - 12);
+            ctx.stroke();
+        } else if (nt === "fungus_vents") {
+            // Tropical Rainforest Ferns & Raised Ventilation Chimney Turret!
+            ctx.fillStyle = "#3a7d34";
+            for (const fx of [26, this.canvas.width - 30]) {
+                ctx.beginPath();
+                ctx.ellipse(fx - 7, skyH - 8, 9, 3, -0.5, 0, Math.PI * 2);
+                ctx.ellipse(fx + 7, skyH - 9, 9, 3, 0.5, 0, Math.PI * 2);
+                ctx.ellipse(fx, skyH - 13, 8, 3, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            if (w.pupaeCarved) {
+                const vx = w.ventCol * cs + 3;
+                ctx.fillStyle = "#6e4e31";
+                ctx.fillRect(vx - 5, skyH - 8, 10, 9);
+                ctx.fillStyle = "#17110d";
+                ctx.fillRect(vx - 2.5, skyH - 8, 5, 4);
+            }
+        } else if (nt === "wood_log") {
+            // Fallen forest log contour & bark ridges + woodland fern
+            ctx.fillStyle = "#5c3f24";
+            ctx.fillRect(0, skyH - 5, this.canvas.width, 5);
+            ctx.fillStyle = "#3e2915";
+            ctx.fillRect(0, skyH - 5, this.canvas.width, 1.8);
+            // Tiny shelf mushroom on log
+            ctx.fillStyle = "#d9c5a0";
+            ctx.beginPath();
+            ctx.ellipse(nestX + 68, skyH - 5, 9, 3, 0, Math.PI, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    /** Renders spongy white/cream porous Leucoagaricus fungus gardens for Leafcutter Ants! */
+    _drawFungusGarden(ctx, cx, cy, size) {
+        const r = 4 + size * 0.28;
+        ctx.fillStyle = "#e6e2cf";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r * 1.25, r * 0.85, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Spongy porous cavities (just like real Leucoagaricus gongylophorus!)
+        ctx.fillStyle = "rgba(85, 72, 54, 0.52)";
+        const holes = Math.min(12, Math.floor(size * 0.35) + 3);
+        for (let i = 0; i < holes; i++) {
+            const ang = i * 2.399;
+            const dist = Math.sqrt(i / holes) * r * 0.72;
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(ang) * dist * 1.15, cy + Math.sin(ang) * dist * 0.75, 1.35, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        // Subtle bioluminescent healthy rim
+        ctx.strokeStyle = "rgba(130, 235, 145, 0.35)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r * 1.28, r * 0.88, 0, 0, Math.PI * 2);
+        ctx.stroke();
     }
 
     _drawAphidShrub(ctx, w) {
         const base = w.getShrubBasePos();
         const px = base.x, py = base.y;
+        const season = this.currentSeason;
 
         ctx.strokeStyle = "#543b24";
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.6;
         ctx.lineCap = "round";
         ctx.beginPath();
         for (let b = 0; b < SHRUB_BRANCHES.length; b++) {
@@ -2300,24 +3672,25 @@ class AntFarmGame {
         }
         ctx.stroke();
 
-        ctx.fillStyle = "#3f8738";
-        for (let b = 0; b < SHRUB_BRANCHES.length; b++) {
-            const tip = SHRUB_BRANCHES[b][2];
-            const rot = b === 0 ? -0.45 : (b === 1 ? 0.45 : 0);
-            ctx.beginPath();
-            ctx.ellipse(px + tip.x, py + tip.y - 1, 6.5, 3.6, rot, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        const dots = Math.min(this.aphidHoneydew, 9);
-        for (let i = 0; i < dots; i++) {
-            const tip = SHRUB_BRANCHES[i % 3][2];
-            const ox = ((Math.floor(i / 3) - 1) * 3.0);
-            const oy = -1.5 + (i % 2) * 1.5;
-            ctx.fillStyle = "#c4ff70";
-            ctx.beginPath();
-            ctx.arc(px + tip.x + ox, py + tip.y + oy, 1.5, 0, Math.PI * 2);
-            ctx.fill();
+        if (season.key !== "winter") {
+            ctx.fillStyle = season.leafColor;
+            for (let b = 0; b < SHRUB_BRANCHES.length; b++) {
+                const tip = SHRUB_BRANCHES[b][2];
+                const rot = b === 0 ? -0.45 : (b === 1 ? 0.45 : 0);
+                ctx.beginPath();
+                ctx.ellipse(px + tip.x, py + tip.y - 1, 7.2, 3.8, rot, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            const dots = Math.min(this.aphidHoneydew, 9);
+            for (let i = 0; i < dots; i++) {
+                const tip = SHRUB_BRANCHES[i % 3][2];
+                const ox = ((Math.floor(i / 3) - 1) * 3.0);
+                const oy = -1.5 + (i % 2) * 1.5;
+                ctx.fillStyle = "#c4ff70";
+                ctx.beginPath();
+                ctx.arc(px + tip.x + ox, py + tip.y + oy, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
         }
     }
 
@@ -2355,9 +3728,7 @@ class AntFarmGame {
             const rowOff = r * w.cols;
             for (let c = 1; c < w.cols - 1; c++) {
                 const i = rowOff + c;
-                const aVal = ap[i];
-                const fVal = fp[i];
-                const tVal = tp[i];
+                const aVal = ap[i], fVal = fp[i], tVal = tp[i];
                 if (aVal > 0.04) {
                     ctx.fillStyle = `rgba(255, 95, 70, ${Math.min(0.75, aVal * 0.72)})`;
                     ctx.fillRect(c * cs, py, cs, cs);
@@ -2372,11 +3743,36 @@ class AntFarmGame {
         }
     }
 
+    /** Displays crisp field-guide chamber callouts when zoomed in (>= 1.55x). */
+    _drawChamberLabels(ctx, w, cs) {
+        if (this.cam.scale < 1.55) return;
+        const names = this.species.chamberNames;
+        ctx.save();
+        ctx.font = "600 5.5px system-ui, sans-serif";
+        ctx.textAlign = "center";
+
+        const drawTag = (col, row, text) => {
+            const x = col * cs, y = (row - 2.6) * cs;
+            const tw = ctx.measureText(text).width + 6;
+            ctx.fillStyle = "rgba(18, 14, 10, 0.78)";
+            ctx.fillRect(x - tw / 2, y - 5.5, tw, 7.5);
+            ctx.fillStyle = "#f5dfab";
+            ctx.fillText(text, x, y);
+        };
+
+        if (w.queenRow >= w.surfaceRow) drawTag(w.queenCol, w.queenRow, names.queen);
+        if (w.pupaeCarved) drawTag(w.pupaeCol, w.pupaeRow, names.upper);
+        if (w.granaryCarved) drawTag(w.granaryCol, w.granaryRow, names.side);
+        if (w.deepCarved) drawTag(w.deepCol, w.deepRow, names.deep);
+        ctx.restore();
+    }
+
     render() {
         const ctx = this.ctx;
         const w = this.world;
         const cs = w.cellSize;
         const skyH = w.surfaceRow * cs;
+        const isWinter = this.currentSeason.key === "winter";
 
         if (w.terrainDirty) w.rebuildTerrainCache();
 
@@ -2387,66 +3783,106 @@ class AntFarmGame {
         ctx.translate(this.cam.offsetX, this.cam.offsetY);
         ctx.scale(this.cam.scale, this.cam.scale);
 
+        // Sky & Sun/Moon
         ctx.fillStyle = this._getSkyColor();
         ctx.fillRect(0, 0, this.canvas.width, skyH);
 
         const sunX = this.timeOfDay * this.canvas.width;
         const sunY = skyH - Math.sin(this.timeOfDay * Math.PI) * (skyH * 0.72);
-        ctx.fillStyle = this.timeOfDay < 0.78 ? "#ffe484" : "#dfe8f5";
+        ctx.fillStyle = this.timeOfDay < 0.78 ? (isWinter ? "#eef6ff" : "#ffe484") : "#dfe8f5";
         ctx.beginPath();
         ctx.arc(sunX, Math.max(14, sunY), 9, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = "#1c1510";
+        // Dark excavated cavern backdrop
+        ctx.fillStyle = this.species.nestType === "wood_log" ? "#26180d" : "#1c1510";
         ctx.fillRect(0, skyH, this.canvas.width, this.canvas.height - skyH);
 
+        // Subtle humidity-zone glow tints inside carved chambers
+        if (w.queenRow >= w.surfaceRow) {
+            ctx.fillStyle = "rgba(60, 145, 210, 0.11)";
+            ctx.beginPath();
+            ctx.ellipse(w.queenCol * cs, w.queenRow * cs, 5.5 * cs, 3.2 * cs, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        if (w.pupaeCarved) {
+            ctx.fillStyle = "rgba(235, 175, 80, 0.11)";
+            ctx.beginPath();
+            ctx.ellipse(w.pupaeCol * cs, w.pupaeRow * cs, 4.8 * cs, 2.5 * cs, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Textured terrain cache
         ctx.drawImage(w.terrainCanvas, 0, 0);
 
         if (this.showPheromones) {
             this._renderPheromones(ctx, w, cs);
         }
 
-        ctx.fillStyle = "#120d0a";
-        ctx.fillRect(w.nestCol * cs, skyH - 2, cs * 2, 4);
+        // Species Surface Biome Props (Carton Stump, Desert Turret, Pebble Crater, Rainforest Ferns/Vents, Fallen Log)
+        this._drawSurfaceBiomeProps(ctx, w, cs, skyH);
+
+        if (!w.entranceSealed && w.cells[w.idx(w.nestCol, w.surfaceRow)] === 0) {
+            ctx.fillStyle = "#120d0a";
+            ctx.fillRect(w.nestCol * cs, skyH - 2, cs * 2, 4);
+        }
 
         if (this.species.tendsAphids) {
             this._drawAphidShrub(ctx, w);
         }
 
-        const maxFloodRow = Math.min(w.rows - 2, w.surfaceRow + 25);
-        for (let r = w.surfaceRow; r <= maxFloodRow; r++) {
+        // Flood & Deep Water Storage Overlay
+        for (let r = w.surfaceRow; r < w.rows - 2; r++) {
             const py = r * cs;
             const rowOff = r * w.cols;
             for (let c = 1; c < w.cols - 1; c++) {
                 const wt = w.water[rowOff + c];
                 if (wt > 0 && w.cells[rowOff + c] === 0) {
-                    ctx.fillStyle = `rgba(65, 155, 245, ${0.25 + wt * 0.13})`;
+                    ctx.fillStyle = `rgba(65, 165, 245, ${0.28 + wt * 0.13})`;
                     ctx.fillRect(c * cs, py, cs, cs);
                 }
             }
         }
 
-        const refY = w.getSurfaceYCol(w.refuseCol) * cs + cs;
-        ctx.fillStyle = "#57524c";
-        for (let i = 0; i < Math.min(this.refusePileCount, 24); i++) {
-            const ox = ((i % 7) - 3) * 2.4;
-            const oy = -Math.floor(i / 7) * 2.2;
-            ctx.fillRect(w.refuseCol * cs + ox, refY + oy - 2, 2.5, 2.2);
+        // Surface Refuse / Frass Sawdust Pile
+        if (this.refusePileCount > 0) {
+            const refY = w.getSurfaceYCol(w.refuseCol) * cs + cs;
+            ctx.fillStyle = this.species.nestType === "wood_log" ? "#d6b582" : "#57524c";
+            for (let i = 0; i < Math.min(this.refusePileCount, 26); i++) {
+                const ox = ((i % 7) - 3) * 2.4;
+                const oy = -Math.floor(i / 7) * 2.2;
+                ctx.fillRect(w.refuseCol * cs + ox, refY + oy - 2, 2.5, 2.2);
+            }
         }
 
-        if (!this.species.usesFungus && this.foodStored > 0) {
+        // Underground Stored Seeds / Food (Granary) or Spongy Fungus Gardens!
+        if (this.species.usesFungus && this.fungusSize > 0) {
+            this._drawFungusGarden(ctx, (w.queenCol - 2.2) * cs, (w.queenRow + 0.8) * cs, Math.min(20, this.fungusSize));
+            if (w.granaryCarved && this.fungusSize > 10) {
+                this._drawFungusGarden(ctx, w.granaryCol * cs, (w.granaryRow + 0.5) * cs, this.fungusSize - 6);
+            }
+        } else if (!this.species.usesRepletes && w.granaryCarved && this.foodStored > 0) {
             ctx.fillStyle = this.species.foodColor;
-            const pellets = Math.min(this.foodStored, 18);
+            const pellets = Math.min(this.foodStored, 20);
             for (let i = 0; i < pellets; i++) {
-                const ox = ((i % 6) - 2.5) * 3.2;
-                const oy = -Math.floor(i / 6) * 2.8;
+                const ox = ((i % 6) - 2.5) * 3.1;
+                const oy = -Math.floor(i / 6) * 2.6;
                 ctx.beginPath();
-                ctx.arc(w.granaryCol * cs + ox, (w.granaryRow + 1) * cs + oy, 1.8, 0, Math.PI * 2);
+                ctx.ellipse(w.granaryCol * cs + ox, (w.granaryRow + 1) * cs + oy, 2.0, 1.3, 0.3, 0, Math.PI * 2);
                 ctx.fill();
             }
         }
 
-        if (this.isRaining) {
+        // Rain or Winter Snow
+        if (isWinter) {
+            ctx.fillStyle = "rgba(235, 245, 255, 0.78)";
+            for (let i = 0; i < this.snowflakes.length; i++) {
+                const sf = this.snowflakes[i];
+                ctx.beginPath();
+                ctx.arc(sf.x * this.canvas.width, sf.y * skyH, sf.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        } else if (this.isRaining) {
             ctx.strokeStyle = "rgba(170, 215, 255, 0.55)";
             ctx.lineWidth = 1;
             ctx.beginPath();
@@ -2466,23 +3902,58 @@ class AntFarmGame {
             ctx.stroke();
         }
 
-        if (this.species.usesFungus && this.fungusSize > 0) {
-            ctx.fillStyle = "rgba(110, 235, 165, 0.45)";
-            ctx.beginPath();
-            ctx.arc((w.queenCol - 3) * cs, (w.queenRow + 1) * cs, 4 + this.fungusSize * 0.28, 0, Math.PI * 2);
-            ctx.fill();
+        // Brood (Eggs, Larvae, Naked Pupae OR Silky Tan Cocoons for Carpenter & Honeypot!)
+        if (this.broodItems.length > 0 && w.queenRow >= w.surfaceRow) {
+            let humidIdx = 0, dryIdx = 0;
+            for (let i = 0; i < this.broodItems.length; i++) {
+                const b = this.broodItems[i];
+                let bx, by;
+                if (b.zone === "dry" && w.pupaeCarved) {
+                    if (dryIdx >= 14) continue;
+                    bx = (w.pupaeCol - 1.6 + (dryIdx % 5) * 0.8) * cs;
+                    by = (w.pupaeRow - 0.3 + Math.floor(dryIdx / 5) * 0.65) * cs;
+                    dryIdx++;
+                } else {
+                    if (humidIdx >= 16) continue;
+                    bx = (w.queenCol + 1.8 + (humidIdx % 5) * 0.72) * cs;
+                    by = (w.queenRow - 0.6 + Math.floor(humidIdx / 5) * 0.65) * cs;
+                    humidIdx++;
+                }
+
+                if (b.stage === "egg") {
+                    ctx.fillStyle = "#fffdf5";
+                    ctx.beginPath();
+                    ctx.arc(bx, by, 1.1, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (b.stage === "larva") {
+                    ctx.fillStyle = "#f7f1d0";
+                    ctx.beginPath();
+                    ctx.ellipse(bx, by, 2.0, 1.2, 0.4, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Silky oval cocoon for Camponotus/Myrmecocystus vs pale pupa
+                    ctx.fillStyle = this.species.spinsCocoons ? "#c9a875" : "#e3d3ad";
+                    ctx.beginPath();
+                    ctx.ellipse(bx, by, 2.3, 1.35, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
         }
 
-        this._drawAntSprite(
-            ctx, w.queenCol * cs, w.queenRow * cs, 0, 0,
-            this.species.queenColor, true, this.species.heartGaster, false, this.species.gasterColor
-        );
-        ctx.fillStyle = "#f7f3dc";
-        const shownBrood = Math.min(this.brood, 12);
-        for (let b = 0; b < shownBrood; b++) {
-            ctx.fillRect((w.queenCol + 2 + (b % 4)) * cs, (w.queenRow + Math.floor(b / 4)) * cs, 3, 2);
+        // Founding Queen
+        if (this.queen) {
+            const qPos = this.queen.getRenderPos(w);
+            this._drawSpeciesAnt(
+                ctx, qPos.x, qPos.y, this.queen.angle, this.queen.legPhase,
+                this.species, "queen", 1.48, false, this.queen.hasWings, 1.0
+            );
+            if (this.queen.carryingFood) {
+                ctx.fillStyle = this.species.foodColor;
+                ctx.fillRect(qPos.x - 1, qPos.y - 6, 3.2, 3.2);
+            }
         }
 
+        // Surface Food Piles
         ctx.fillStyle = this.species.foodColor;
         for (let i = 0; i < this.foods.length; i++) {
             const f = this.foods[i];
@@ -2506,31 +3977,68 @@ class AntFarmGame {
 
         for (let i = 0; i < this.raiders.length; i++) {
             const r = this.raiders[i];
-            const raiderColor = r.slowTimer > 0 ? "#c896ff" : "#9b4dff";
-            this._drawAntSprite(ctx, r.c * cs + 3, r.r * cs + 3, r.dir > 0 ? 0 : Math.PI, this.simTime * 0.3, raiderColor, true);
+            this._drawSpeciesAnt(ctx, r.c * cs + 3, r.r * cs + 3, r.dir > 0 ? 0 : Math.PI, this.simTime * 0.3, this.species, "raider", 1.25, false, false, 0.5);
         }
 
-        const isAcrobat = this.species.heartGaster;
+        // Colony Workers, Nanitics, Majors & Ceiling-Hanging Honeypot Repletes!
         for (let i = 0; i < this.ants.length; i++) {
             const a = this.ants[i];
             const pos = a.getRenderPos(w);
-            const color = a.caste === "soldier" ? this.species.soldierColor : this.species.workerColor;
-            this._drawAntSprite(
-                ctx, pos.x, pos.y, a.angle, a.legPhase, color,
-                a.caste === "soldier", isAcrobat, a.gasterRaised > 0, this.species.gasterColor
+            const scale = a.caste === "major" ? 1.40 : (a.caste === "replete" ? 1.05 : (a.isNanitic ? 0.78 : 1.0));
+            this._drawSpeciesAnt(
+                ctx, pos.x, pos.y, a.angle, a.legPhase,
+                this.species, a.caste, scale, a.gasterRaised > 0, false, a.crop
             );
 
             if (a.carrying === "dirt") {
-                ctx.fillStyle = "#b58b61";
+                ctx.fillStyle = this.species.nestType === "wood_log" ? "#d6b582" : "#b58b61";
                 ctx.fillRect(pos.x - 1, pos.y - 5, 2.5, 2.5);
             } else if (a.carrying === "food") {
                 ctx.fillStyle = this.species.foodColor;
-                ctx.fillRect(pos.x - 1, pos.y - 5, 3, 3);
+                if (this.species.usesFungus) {
+                    // Bright green leaf crescent held high above Leafcutter's head!
+                    ctx.beginPath();
+                    ctx.ellipse(pos.x + Math.cos(a.angle) * 2.5, pos.y - 4.5, 3.6, 2.1, a.angle - 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillRect(pos.x - 1, pos.y - 5, 3, 3);
+                }
             } else if (a.carrying === "waste") {
                 ctx.fillStyle = "#8a857e";
                 ctx.fillRect(pos.x - 1, pos.y - 5, 2.5, 2.5);
+            } else if (a.carrying === "pupa") {
+                ctx.fillStyle = this.species.spinsCocoons ? "#c9a875" : "#e3cb98";
+                ctx.beginPath();
+                ctx.ellipse(pos.x + Math.cos(a.angle) * 3.5, pos.y + Math.sin(a.angle) * 3.5, 2.2, 1.3, a.angle, 0, Math.PI * 2);
+                ctx.fill();
             }
         }
+
+        // Soaring Winged Nuptial Flight Alates (Princesses & Drones!)
+        for (let i = 0; i < this.alates.length; i++) {
+            const al = this.alates[i];
+            const ang = al.phase === "climbing" ? -Math.PI / 2 : Math.atan2(al.vy, al.vx);
+            const sc = al.isPrincess ? 1.38 : 0.92;
+            this._drawSpeciesAnt(ctx, al.x, al.y, ang, al.wingPhase, this.species, al.isPrincess ? "queen" : "forager", sc, false, true, 0.8);
+        }
+
+        // Trophallaxis Golden Droplet Pulses
+        for (let i = 0; i < this.trophFx.length; i++) {
+            const fx = this.trophFx[i];
+            const pct = Math.max(0, fx.life / fx.maxLife);
+            const pulse = 1.6 + Math.sin((1 - pct) * Math.PI) * 1.9;
+            ctx.fillStyle = `rgba(255, 222, 92, ${pct * 0.45})`;
+            ctx.beginPath();
+            ctx.arc(fx.x, fx.y, pulse + 1.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = `rgba(255, 245, 165, ${pct * 0.95})`;
+            ctx.beginPath();
+            ctx.arc(fx.x, fx.y, pulse * 0.7, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Field-Guide Chamber Callout Labels (visible when zoomed in!)
+        this._drawChamberLabels(ctx, w, cs);
 
         ctx.restore();
     }
@@ -2540,7 +4048,6 @@ class AntFarmGame {
             const ts = typeof now === "number" ? now : performance.now();
             const rawDt = Math.min(0.05, Math.max(0, (ts - this.lastFrameTime) / 1000));
             this.lastFrameTime = ts;
-            // Normalize to 60Hz reference so 120Hz phones never run at 2x speed!
             const baseDt = rawDt * 60;
             this.update(baseDt);
             this.render();

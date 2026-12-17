@@ -1,7 +1,7 @@
 {
   "name": "Autonomous Ant Colony Sim",
   "short_name": "Ant Colony",
-  "description": "Mobile-first autonomous ant colony simulator with delta-time speed controls (Pause, 0.25x-4x), climbing Acrobat ants, ladybug predators, and real-time pheromone trails.",
+  "description": "Biologically authentic ant colony simulator with species-accurate ant anatomy, natural colony architectures (Acrobat carton stump, Leafcutter fungus gardens, Harvester granaries, Honeypot repletes, Carpenter wood-boring galleries, Fire Ant dome), solo Founding Queens, and Nuptial Flights.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",

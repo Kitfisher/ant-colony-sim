@@ -1,5 +1,5 @@
-// File: /ant_colony_web/sw.js | Version: 2.6.0
-const CACHE_NAME = "ant-colony-sim-v260";
+// File: /ant_colony_web/sw.js | Version: 2.9.0
+const CACHE_NAME = "ant-colony-sim-v290";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
