@@ -1,7 +1,7 @@
 {
   "name": "Autonomous Ant Colony Sim",
   "short_name": "Ant Colony",
-  "description": "Mobile-first autonomous ant colony simulator with smooth ant locomotion, anti-stuck pathfinding, digging, granaries, refuse piles, and Queen flood relocation.",
+  "description": "Mobile-first autonomous ant colony simulator with climbing Acrobat ants, ladybug aphid predators, real-time pheromone trail overlay, digging, granaries, and Queen flood evacuation.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
