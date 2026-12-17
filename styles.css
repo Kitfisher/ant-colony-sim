@@ -1,4 +1,4 @@
-/* File: /ant_colony_web/styles.css | Version: 3.2.0 */
+/* File: /ant_colony_web/styles.css | Version: 3.6.0 */
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
 body {
     background: #14110f;
@@ -348,3 +348,339 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
 /* v3.2.0 Live Prey Drop Sub-Button */
 .sub-btn.active.prey { background: #4a3519; border-color: #d9a05b; color: #ffeed4; }
+
+/* v3.3.0 Camera Snapshot Button, Shutter Flash, Auto-Update Banner & 3-Colony Terrarium Rack */
+#btn-snap {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 24px;
+    background: rgba(24, 19, 15, 0.86);
+    border: 1px solid #594b3e;
+    border-radius: 6px;
+    color: #f3ede2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 21;
+    padding: 0;
+}
+#btn-snap:active { transform: scale(0.92); border-color: #f5cc47; color: #f5cc47; }
+#zoom-reset { right: 42px; }
+
+#shutter-flash {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 35;
+    transition: opacity 0.24s ease-out;
+}
+#shutter-flash.flash { opacity: 0.72; transition: none; }
+
+#update-banner {
+    position: absolute;
+    top: 34px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(34, 82, 42, 0.96);
+    border: 1px solid #7ee36f;
+    color: #e9ffe6;
+    padding: 5px 12px;
+    border-radius: 9px;
+    font-size: 10.6px;
+    font-weight: 700;
+    z-index: 32;
+    display: none;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    white-space: nowrap;
+}
+#update-banner.show { display: block; }
+
+.rack-panel {
+    width: 100%;
+    max-width: 370px;
+    background: #1f1a16;
+    border: 1px solid #524538;
+    border-radius: 11px;
+    padding: 8px 9px;
+    margin-bottom: 9px;
+}
+.rack-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.8px;
+    font-weight: 700;
+    color: #f5cc47;
+    margin-bottom: 6px;
+}
+.rack-sub { font-size: 9.2px; font-weight: 500; color: #bfb4a3; }
+.rack-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+.rack-slot {
+    background: #2b241e;
+    border: 1px solid #4c4034;
+    border-radius: 8px;
+    padding: 6px 5px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+}
+.rack-slot:active { transform: scale(0.96); }
+.rack-slot.active {
+    background: #2c3d28;
+    border-color: #7ee36f;
+    box-shadow: 0 0 0 1px rgba(126, 227, 111, 0.35);
+}
+.rack-slot.empty { border-style: dashed; opacity: 0.92; }
+.rack-slot-num {
+    font-size: 9px;
+    font-weight: 700;
+    color: #bfb4a3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+}
+.rack-slot.active .rack-slot-num { color: #9cf28f; }
+.rack-pill {
+    font-size: 7.8px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: #3d6b35;
+    color: #e6ffe2;
+}
+.rack-slot-name { font-size: 11px; font-weight: 700; color: #f5e6c8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rack-slot.empty .rack-slot-name { color: #a89d8e; font-weight: 600; }
+.rack-slot-meta { font-size: 8.8px; color: #c4b8a6; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rack-hint { font-size: 9.5px; color: #b8e8b0; text-align: center; margin-top: 6px; }
+
+/* v3.4.0 6-Tier Speed Row Polish, Rack Idle Badge & Offline Catch-Up Report Modal */
+.speed-row { gap: 3px; }
+.spd-pill { padding: 7px 1px; font-size: 10px; }
+.rack-idle { font-size: 7.8px; color: #f5cc47; margin-top: 2px; font-weight: 600; }
+
+#idle-card {
+    width: 100%;
+    max-width: 345px;
+    background: #231d18;
+    border: 1px solid #7ee36f;
+    border-radius: 13px;
+    padding: 14px 13px;
+    margin-top: 34px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+}
+#idle-card h1 { font-size: 17px; color: #7ee36f; margin-bottom: 3px; }
+#idle-sub { font-size: 10.6px; color: #d6cab8; text-align: center; margin-bottom: 10px; }
+.idle-highlights {
+    background: #1a1512;
+    border: 1px solid #4a3f35;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 11px;
+    font-size: 10.5px;
+    color: #e8dfd0;
+    line-height: 1.45;
+}
+.idle-highlights div { padding: 2px 0; }
+.idle-highlights b { color: #f5cc47; }
+
+/* v3.5.0 Sleep Sanctuary, Red-Light Night Dimmer, Sleep Timer & Field Badges */
+.badge.sleep-on {
+    background: #2f2a57;
+    color: #d7d2ff;
+    border: 1px solid #8a7dff;
+}
+#night-dim-overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 50% 42%, rgba(36, 9, 4, 0.38), rgba(14, 3, 2, 0.72));
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    z-index: 44;
+    opacity: 0;
+    transition: opacity 0.7s ease;
+}
+body.night-dim #night-dim-overlay { opacity: 1; }
+body.night-dim #hud, body.night-dim #toolbar { opacity: 0.56; transition: opacity 0.6s ease; }
+body.night-dim #hud:active, body.night-dim #toolbar:active { opacity: 0.96; }
+body.night-dim #stage-pill, body.night-dim #season-pill, body.night-dim #weather-strip, body.night-dim #btn-snap { opacity: 0.48; }
+
+#sleep-pill {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(28, 24, 52, 0.88);
+    border: 1px solid #8a7dff;
+    color: #e4e0ff;
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-size: 9.8px;
+    font-weight: 700;
+    z-index: 22;
+    display: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+#sleep-pill.show { display: block; }
+body.night-dim #sleep-pill { opacity: 0.62; }
+
+.sleep-card {
+    width: 100%;
+    max-width: 350px;
+    background: #1c1926;
+    border: 1px solid #595085;
+    border-radius: 13px;
+    padding: 13px 13px 11px 13px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68);
+}
+.sleep-card h1 { font-size: 17px; color: #c7bfff; margin-bottom: 3px; }
+.sleep-sub { font-size: 10.2px; color: #b7b0cc; text-align: center; margin-bottom: 10px; line-height: 1.35; }
+.sleep-sec-lbl {
+    font-size: 10.4px;
+    font-weight: 700;
+    color: #d8d2f2;
+    margin: 8px 0 5px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.sleep-sec-lbl span { font-size: 9.5px; color: #9c95b8; font-weight: 500; }
+.sleep-row { display: flex; gap: 4px; margin-bottom: 6px; }
+.sleep-pill-btn {
+    flex: 1;
+    padding: 7px 2px;
+    border-radius: 7px;
+    border: 1px solid #494266;
+    background: #282436;
+    color: #e5e0f5;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+}
+.sleep-pill-btn.active { background: #4a3f8c; border-color: #aba0ff; color: #fff; }
+.sleep-vol-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #242030;
+    border: 1px solid #423c5c;
+    border-radius: 8px;
+    padding: 7px 9px;
+    margin-bottom: 7px;
+}
+.sleep-vol-wrap input[type="range"] { flex: 1; accent-color: #9e92ff; }
+.sleep-toggle-row { display: flex; gap: 6px; margin-bottom: 8px; }
+.sleep-toggle-btn {
+    flex: 1;
+    padding: 7px 5px;
+    border-radius: 8px;
+    border: 1px solid #494266;
+    background: #282436;
+    color: #dad4eb;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+}
+.sleep-toggle-btn.on { background: #5c2720; border-color: #ff8f73; color: #ffebe5; }
+.sleep-toggle-btn.on-calm { background: #2d4c3b; border-color: #7ee36f; color: #e9ffe6; }
+.log-action-btn.sleep-cta { background: #3f3478; border-color: #9e92ff; color: #f2f0ff; }
+
+.badges-grid {
+    width: 100%;
+    max-width: 355px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+.badge-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: #25201b;
+    border: 1px solid #453b31;
+    border-radius: 9px;
+    padding: 7px 9px;
+}
+.badge-item.unlocked { border-color: #d9b04a; background: #2d251b; }
+.badge-item.locked { opacity: 0.56; }
+.badge-ico { font-size: 18px; width: 26px; text-align: center; flex-shrink: 0; }
+.badge-body { flex: 1; min-width: 0; }
+.badge-name { font-size: 11.5px; font-weight: 700; color: #f5cc47; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.badge-item.locked .badge-name { color: #c4b8a6; }
+.badge-date { font-size: 8.8px; color: #7ee36f; font-weight: 600; }
+.badge-lock { font-size: 8.8px; color: #8c8173; font-weight: 600; }
+.badge-desc { font-size: 9.8px; color: #d4cab9; margin-top: 2px; line-height: 1.3; }
+
+/* v3.6.0 Sleep Sanctuary Pro: 4-Layer Live Mixer, Dimmer Depth, Auto-Drift & Zen Clean View */
+.mixer-box {
+    background: #221e2e;
+    border: 1px solid #423b5c;
+    border-radius: 9px;
+    padding: 7px 9px;
+    margin-bottom: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.mix-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 9.8px;
+}
+.mix-lbl {
+    width: 68px;
+    color: #dad4f0;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.mix-row input[type="range"] {
+    flex: 1;
+    accent-color: #9e92ff;
+    height: 14px;
+}
+.mix-val {
+    width: 28px;
+    text-align: right;
+    color: #f5cc47;
+    font-weight: 700;
+    font-size: 9.4px;
+}
+.sleep-extend-btn {
+    border: 1px solid #8a7dff;
+    background: #352d63;
+    color: #e8e4ff;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 9.2px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 5px;
+}
+.sleep-toggle-btn.on-drift { background: #2d3e66; border-color: #8cc4ff; color: #e8f4ff; }
+
+body.zen-clean #hud,
+body.zen-clean #toolbar { opacity: 0.18; transition: opacity 0.55s ease; }
+body.zen-clean #hud:hover, body.zen-clean #hud:active,
+body.zen-clean #toolbar:hover, body.zen-clean #toolbar:active { opacity: 0.94; }
+body.zen-clean #weather-strip,
+body.zen-clean #stage-pill,
+body.zen-clean #season-pill,
+body.zen-clean #food-subbar,
+body.zen-clean #btn-snap,
+body.zen-clean #zoom-reset { opacity: 0.14; transition: opacity 0.55s ease; }
+body.zen-clean #sleep-pill { opacity: 0.42; }

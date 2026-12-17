@@ -1,4 +1,4 @@
-<!-- File: /ant_colony_web/index.html | Version: 3.2.0 -->
+<!-- File: /ant_colony_web/index.html | Version: 3.6.0 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,16 +9,16 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="./manifest.json">
     <link rel="stylesheet" href="./styles.css">
-    <title>Ant Colony Sim v3.2.0</title>
+    <title>Ant Colony Sim v3.6.0</title>
 </head>
 <body>
 
     <div id="hud">
         <div class="hud-group">
-            <span class="badge" id="btn-species">Acrobat</span>
+            <span class="badge" id="btn-species">#1 Acrobat</span>
             <span class="badge pause" id="btn-pause" title="Pause / Resume">&#10074;&#10074;</span>
             <span class="badge speed" id="btn-speed" title="Tap to change speed">1x</span>
-            <span class="badge mute" id="btn-audio">SFX</span>
+            <span class="badge mute" id="btn-audio" title="Sleep Sanctuary &amp; Audio">Audio</span>
             <span class="badge help" id="btn-help">?</span>
         </div>
         <div class="hud-group">
@@ -37,6 +37,7 @@
             <span><i class="leg-dot" style="background:#46afff;"></i>Trail</span>
             <span><i class="leg-dot" style="background:#ff5f46;"></i>Alarm</span>
         </div>
+        <div id="sleep-pill" title="Tap to open Sleep Sanctuary">&#127769; 30:00</div>
         <div id="pause-banner">PAUSED &bull; Tap to Resume</div>
 
         <div id="food-subbar">
@@ -59,6 +60,11 @@
         <div id="stage-pill">Stage: <span id="stage-text">Founding Queen</span></div>
         <div id="season-pill" class="spring" title="Tap to cycle weather mode or season">Spring</div>
         <button id="zoom-reset">Reset Zoom (1.0x)</button>
+        <button id="btn-snap" title="Save PNG Snapshot of Terrarium" aria-label="Take Terrarium Snapshot">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        </button>
+        <div id="update-banner">New Version Ready &bull; Tap to Update</div>
+        <div id="shutter-flash"></div>
     </div>
 
     <div id="toolbar">
@@ -75,8 +81,13 @@
     <input type="file" id="import-file-input" accept=".json,application/json" style="display:none;">
 
     <div id="species-modal" class="modal hidden">
-        <h1>Natural Ant Colony Architecture</h1>
-        <p>v3.2.0 Bioactive Ecosystem Edition: True Side-Profile ants on floors + Dorsal climbers, organic rounded soil tunnels &amp; roots, Sugar/Protein/Water nutrition, worker aging &amp; graveyards, and live Open-Meteo habitat weather!</p>
+        <h1>3-Colony Terrarium Rack &amp; Species</h1>
+        <p>Keep up to <b>3 colonies alive at once</b>! Tap any slot below to switch instantly, or pick an empty slot and tap a species to found a new colony.</p>
+        <div class="rack-panel">
+            <div class="rack-hdr"><span>Terrarium Rack (3 Slots)</span><span class="rack-sub">Auto-saves on switch</span></div>
+            <div class="rack-grid" id="species-rack-grid"></div>
+            <div class="rack-hint" id="species-rack-hint">Tap a species below to found in Terrarium #1</div>
+        </div>
 
         <div class="species-card featured" data-species="acrobat">
             <div class="species-title" style="color:#f5c556;">Acrobat Ant (Crematogaster cerasi) <span class="species-tag">Media, PA</span></div>
@@ -108,11 +119,18 @@
             <div class="species-desc">Subtropical honeycomb dome, fast founding, aggressive swarm defense &amp; stinger tip.</div>
             <div class="species-anat">Myrmicinae &bull; Smooth spineless 2-node waist &bull; 2-segment antennal club &amp; stinger</div>
         </div>
+        <button class="log-action-btn" id="btn-close-species" style="margin-top:4px;">Back to Active Terrarium</button>
     </div>
 
     <div id="help-modal" class="modal hidden">
-        <h1>Biology &amp; Bioactive Guide (v3.2.0)</h1>
+        <h1>Biology &amp; Terrarium Guide (v3.6.0)</h1>
         <div class="help-list">
+            <div><b>Sleep Sanctuary Pro &amp; Sleep Timer (NEW):</b> Tap <b>Audio</b> (top bar) or <b>Menu &rarr; Sleep Sanctuary</b> for a live <b>4-Layer Procedural Mixer</b> (<b>Earth Hum</b>, <b>Gentle Rain</b>, <b>Night Crickets</b>, <b>Soil Rustle</b>), adjustable <b>Red-Light Dimmer</b> depth, hypnotic <b>Auto-Camera Drift</b> gently panning between chambers, clutter-free <b>Zen Clean View</b>, and a <b>15m&ndash;90m Sleep Timer</b> (+15m extend) with a smooth <b>60-second fade-out</b> &amp; Screen Wake Lock release.</div>
+            <div><b>Myrmecology Field Badges (NEW):</b> Unlock <b>12 Field Badges</b> across all 3 Terrarium Rack slots (accessible in <b>Menu &rarr; Field Badges</b>). In Sleep Mode, badge unlocks stay silent so nothing disturbs your rest.</div>
+            <div><b>Offline Idle Catch-Up (NEW):</b> All <b>3 Terrarium Slots</b> continue living while you are away or playing another slot! Returning after <b>2+ minutes</b> (up to a safe 24h cap) simulates brood eclosion, foraging, co-op prey hauling, and Isopod composting—with a <b>Welcome Back Report</b> and automatic safety floors so colonies never starve or dry out overnight.</div>
+            <div><b>Recalibrated 6-Tier Speed (NEW):</b> Natural realism pace is now the default <b>1x (Normal)</b> (formerly 0.5x), with <b>0.5x (Chill)</b> below and <b>2x, 4x, 8x (Turbo), and 16x (Hyper)</b> above!</div>
+            <div><b>3-Colony Terrarium Rack (NEW):</b> Tap the top-left badge (e.g. <b>#1 Acrobat</b>) or open <b>Menu</b> to keep up to <b>3 habitats alive at once</b> (for example Media, PA <i>Camponotus</i>, Tucson <i>Myrmecocystus</i>, and La Selva <i>Atta</i>). Switching auto-saves your current nest!</div>
+            <div><b>1-Tap PNG Snapshot &amp; Auto-Update (NEW):</b> Tap the <b>Camera icon</b> in the top-right corner to save a clean, watermarked PNG photo of your cross-section without HUD clutter. Whenever a new version deploys, a green <b>Update Ready</b> banner appears automatically.</div>
             <div><b>Bioactive Clean-Up Crew (NEW):</b> <b>Powder Blue Isopods</b> (<i>Porcellionides pruinosus</i>) patrol damp soil and refuse graveyards to compost waste, while tiny hopping <b>White Springtails</b> (<i>Collembola</i>) graze mold in humid chambers to keep brood healthy! Tap them with <b>Inspect</b> to view stats.</div>
             <div><b>Live Wandering Prey &amp; Cooperative Hauling (NEW):</b> Wild <b>Field Crickets</b> &amp; <b>Darkling Beetles</b> wander the surface (or drop one anytime via <b>Feed &rarr; Live Prey</b>). Workers &amp; Majors swarm to subdue them, pulse green recruitment scent, and <b>team up (2&ndash;4 ants together)</b> to drag the heavy carcass back to the nest for a huge <b>+8 Protein</b> feast!</div>
             <div><b>True Side-Profile + Dorsal Views (NEW):</b> Ants walking horizontally along the surface and tunnel floors render in <b>true lateral side profile</b> walking on their 6 bent-knee legs, showing arched thoraxes, upright 1-node vs. 2-node petioles, hanging <i>Pogonomyrmex</i> beards, <i>Atta</i> dorsal spines, <i>Solenopsis</i> clubbed antennae, and <b>3 Queen ocelli</b>! Vertical shaft climbers switch cleanly to macro dorsal view.</div>
@@ -125,6 +143,10 @@
 
     <div id="logs-modal" class="modal hidden">
         <h1>Colony Stats &amp; Field Journal</h1>
+        <div class="rack-panel" style="max-width:330px;">
+            <div class="rack-hdr"><span>Terrarium Rack</span><span class="rack-sub">Tap slot to switch</span></div>
+            <div class="rack-grid" id="menu-rack-grid"></div>
+        </div>
         <div class="wx-box" id="menu-wx-box">Loading habitat weather...</div>
         <div class="stats-grid">
             <div class="stat-box"><div class="val" id="st-days">Day 1</div><div class="lbl">Colony Day &amp; Season</div></div>
@@ -139,18 +161,26 @@
         <div class="speed-panel">
             <div class="speed-panel-title"><span>Simulation Speed</span><span id="menu-speed-label">1x (Normal)</span></div>
             <div class="speed-row">
-                <button class="spd-pill" data-speed-idx="0">0.25x</button>
-                <button class="spd-pill" data-speed-idx="1">0.5x</button>
-                <button class="spd-pill active" data-speed-idx="2">1x</button>
-                <button class="spd-pill" data-speed-idx="3">2x</button>
-                <button class="spd-pill" data-speed-idx="4">4x</button>
+                <button class="spd-pill" data-speed-idx="0">0.5x</button>
+                <button class="spd-pill active" data-speed-idx="1">1x</button>
+                <button class="spd-pill" data-speed-idx="2">2x</button>
+                <button class="spd-pill" data-speed-idx="3">4x</button>
+                <button class="spd-pill" data-speed-idx="4">8x</button>
+                <button class="spd-pill" data-speed-idx="5">16x</button>
             </div>
         </div>
         <button class="log-action-btn wx" id="btn-wx-mode">Mode: Live Habitat Weather (Switch to Sim)</button>
         <button class="log-action-btn wx" id="btn-wx-refresh">Refresh Live Weather Now</button>
         <button class="log-action-btn" id="btn-next-season">Sim: Skip to Next Habitat Season</button>
+        <div class="btn-row-2">
+            <button class="log-action-btn sleep-cta" id="btn-open-sleep">Sleep Sanctuary</button>
+            <button class="log-action-btn flight" id="btn-open-badges">Field Badges (0/12)</button>
+        </div>
         <button class="log-action-btn flight" id="btn-nuptial">Launch Nuptial Flight (Alates)</button>
-        <button class="log-action-btn primary" id="btn-save-now">Save Colony Now</button>
+        <div class="btn-row-2">
+            <button class="log-action-btn primary" id="btn-save-now">Save Colony</button>
+            <button class="log-action-btn flight" id="btn-menu-snap">PNG Snapshot</button>
+        </div>
         <div class="btn-row-2">
             <button class="log-action-btn" id="btn-export-save">Export Save (.json)</button>
             <button class="log-action-btn" id="btn-import-save">Import Save (.json)</button>
@@ -163,12 +193,93 @@
         <button class="log-action-btn" id="btn-close-logs">Close</button>
     </div>
 
+    <div id="idle-modal" class="modal hidden">
+        <div id="idle-card">
+            <h1>Welcome Back!</h1>
+            <div id="idle-sub">Terrarium #1 &bull; Away 2h 15m</div>
+            <div class="stats-grid" style="max-width:none;">
+                <div class="stat-box"><div class="val" id="idle-ants">+0</div><div class="lbl">New Ants Eclosed</div></div>
+                <div class="stat-box"><div class="val" id="idle-food">+0 / +0</div><div class="lbl">Carb / Protein</div></div>
+                <div class="stat-box"><div class="val" id="idle-brood">0</div><div class="lbl">Active Brood</div></div>
+                <div class="stat-box"><div class="val" id="idle-bio">0 / 85%</div><div class="lbl">Compost / H2O</div></div>
+            </div>
+            <div class="idle-highlights" id="idle-highlights"></div>
+            <button class="log-action-btn primary" id="btn-close-idle" style="max-width:none;margin-bottom:0;">Resume Terrarium</button>
+        </div>
+    </div>
+
+    <div id="sleep-modal" class="modal hidden">
+        <div class="sleep-card">
+            <h1>Sleep Sanctuary Pro</h1>
+            <div class="sleep-sub">Live 4-layer procedural formicarium mixer, gentle chamber auto-drift, Red-Light Dimmer &amp; 60s fade-out timer.</div>
+
+            <button class="log-action-btn sleep-cta" id="btn-quick-sleep" style="max-width:none;margin-bottom:8px;">Start Bedtime Mode (Cozy + Drift + Dim + 30m)</button>
+
+            <div class="sleep-sec-lbl">Quick Presets <span id="sleep-preset-status">Off</span></div>
+            <div class="sleep-row">
+                <button class="sleep-pill-btn active" data-sound-preset="off">Off</button>
+                <button class="sleep-pill-btn" data-sound-preset="cozy">Cozy</button>
+                <button class="sleep-pill-btn" data-sound-preset="rain">Rain</button>
+                <button class="sleep-pill-btn" data-sound-preset="earth">Earth</button>
+                <button class="sleep-pill-btn" data-sound-preset="crickets">Crickets</button>
+            </div>
+
+            <div class="sleep-sec-lbl">Live 4-Layer Sound Mixer <span>Drag any slider to customize</span></div>
+            <div class="mixer-box">
+                <div class="mix-row"><span class="mix-lbl">Master Vol</span><input type="range" id="sleep-vol-slider" min="5" max="100" value="48"><span class="mix-val" id="sleep-vol-val">48%</span></div>
+                <div class="mix-row"><span class="mix-lbl">Earth Hum</span><input type="range" id="mix-earth" min="0" max="100" value="55"><span class="mix-val" id="mix-earth-val">55%</span></div>
+                <div class="mix-row"><span class="mix-lbl">Gentle Rain</span><input type="range" id="mix-rain" min="0" max="100" value="52"><span class="mix-val" id="mix-rain-val">52%</span></div>
+                <div class="mix-row"><span class="mix-lbl">Crickets</span><input type="range" id="mix-crickets" min="0" max="100" value="40"><span class="mix-val" id="mix-crickets-val">40%</span></div>
+                <div class="mix-row"><span class="mix-lbl">Soil Rustle</span><input type="range" id="mix-rustle" min="0" max="100" value="32"><span class="mix-val" id="mix-rustle-val">32%</span></div>
+            </div>
+
+            <div class="sleep-sec-lbl">Sleep Timer (60s Fade) <span><span id="sleep-timer-status">Off</span><button class="sleep-extend-btn" id="btn-extend-sleep">+15m</button></span></div>
+            <div class="sleep-row">
+                <button class="sleep-pill-btn active" data-sleep-min="0">Off</button>
+                <button class="sleep-pill-btn" data-sleep-min="15">15m</button>
+                <button class="sleep-pill-btn" data-sleep-min="30">30m</button>
+                <button class="sleep-pill-btn" data-sleep-min="45">45m</button>
+                <button class="sleep-pill-btn" data-sleep-min="60">60m</button>
+                <button class="sleep-pill-btn" data-sleep-min="90">90m</button>
+            </div>
+
+            <div class="sleep-sec-lbl">Bedside Visuals &amp; Auto-Camera Drift</div>
+            <div class="sleep-toggle-row">
+                <button class="sleep-toggle-btn" id="btn-night-dim">Red-Light Dim: Off</button>
+                <button class="sleep-toggle-btn" id="btn-auto-drift">Auto-Drift: Off</button>
+            </div>
+            <div class="mixer-box" style="margin-bottom:7px;">
+                <div class="mix-row"><span class="mix-lbl">Dim Depth</span><input type="range" id="dim-level-slider" min="20" max="90" value="62"><span class="mix-val" id="dim-level-val">62%</span></div>
+            </div>
+            <div class="sleep-toggle-row">
+                <button class="sleep-toggle-btn" id="btn-zen-clean">Zen Clean: Off</button>
+                <button class="sleep-toggle-btn on-calm" id="btn-sleep-quiet">Quiet Clicks: On</button>
+            </div>
+            <div class="sleep-toggle-row">
+                <button class="sleep-toggle-btn" id="btn-sleep-chill">Set 0.5x Chill</button>
+                <button class="sleep-toggle-btn" id="btn-toggle-sfx">Game SFX: On</button>
+            </div>
+
+            <button class="log-action-btn" id="btn-close-sleep" style="max-width:none;margin-bottom:0;">Done</button>
+        </div>
+    </div>
+
+    <div id="badges-modal" class="modal hidden">
+        <h1>Myrmecology Field Badges</h1>
+        <p id="badges-summary">Unlocked 0 of 12 badges across your 3-Colony Terrarium Rack.</p>
+        <div class="badges-grid" id="badges-grid"></div>
+        <button class="log-action-btn primary" id="btn-close-badges">Close</button>
+    </div>
+
+    <div id="night-dim-overlay"></div>
+
     <!-- Modular scripts loaded in dependency order -->
     <script src="./species.js"></script>
     <script src="./weather.js"></script>
     <script src="./renderer.js"></script>
     <script src="./simulation.js"></script>
     <script src="./inspector.js"></script>
+    <script src="./soundscape.js"></script>
     <script src="./game.js"></script>
 </body>
 </html>

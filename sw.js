@@ -1,5 +1,5 @@
-// File: /ant_colony_web/sw.js | Version: 3.2.0
-const CACHE_NAME = "ant-colony-sim-v320";
+// File: /ant_colony_web/sw.js | Version: 3.6.0
+const CACHE_NAME = "ant-colony-sim-v360";
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const ASSETS = [
   "./renderer.js",
   "./simulation.js",
   "./inspector.js",
+  "./soundscape.js",
   "./game.js",
   "./manifest.json"
 ];
@@ -18,6 +19,12 @@ self.addEventListener("install", (event) => {
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
   self.skipWaiting();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {

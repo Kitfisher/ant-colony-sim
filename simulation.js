@@ -1,4 +1,4 @@
-// File: /ant_colony_web/simulation.js | Version: 3.2.0
+// File: /ant_colony_web/simulation.js | Version: 3.6.0
 // Core simulation layer: Error/Change logging (Sheets webhook), procedural audio,
 // Organic Rounded SoilWorld with dangling roots, FoundingQueen, and aging/necrophoresis Ant agents.
 
@@ -15,14 +15,14 @@ function tileHash(c, r) {
 class ErrorAndChangeLogger {
     constructor(webhookUrl = "") {
         this.webhookUrl = webhookUrl;
-        this.errorLog = JSON.parse(localStorage.getItem("bat_ant_errors_v320") || "[]");
-        this.changeLog = JSON.parse(localStorage.getItem("bat_ant_changes_v320") || "[]");
+        this.errorLog = JSON.parse(localStorage.getItem("bat_ant_errors_v360") || "[]");
+        this.changeLog = JSON.parse(localStorage.getItem("bat_ant_changes_v360") || "[]");
         if (this.changeLog.length === 0) {
             this.logChange(
-                "3.2.0",
+                "3.6.0",
                 "/ant_colony_web/",
-                "Bioactive Micro-Ecosystem & Cooperative Heavy-Prey Hauling",
-                "Added bioactive Clean-Up Crew (Powder Blue Isopods & hopping White Springtails), live wandering surface prey (Field Crickets & Darkling Beetles), and true Cooperative Multi-Ant Heavy-Prey Hauling (2-4 workers teaming up to drag heavy carcasses to the nest)."
+                "Sleep Sanctuary Pro: 4-Layer Live Mixer, Auto-Camera Drift & Zen Clean View",
+                "Upgraded Sleep Sanctuary with live 4-layer ambient mixer sliders (Earth Hum, Gentle Rain, Night Crickets, Subtle Soil Rustle), adjustable Red-Light Dimmer depth (20%-90%), hypnotic Bedtime Auto-Camera Drift across nest chambers with polite touch-yield, Zen Clean HUD mode, and +15m quick timer extend."
             );
         }
         window.addEventListener("error", (e) => {
@@ -41,7 +41,7 @@ class ErrorAndChangeLogger {
             status: "Open"
         };
         this.errorLog.push(entry);
-        localStorage.setItem("bat_ant_errors_v320", JSON.stringify(this.errorLog.slice(-200)));
+        localStorage.setItem("bat_ant_errors_v360", JSON.stringify(this.errorLog.slice(-200)));
         this._sendToWebhook("Error_Log", entry);
     }
 
@@ -55,7 +55,7 @@ class ErrorAndChangeLogger {
             notes: String(notes).replace(/,/g, ";")
         };
         this.changeLog.push(entry);
-        localStorage.setItem("bat_ant_changes_v320", JSON.stringify(this.changeLog.slice(-100)));
+        localStorage.setItem("bat_ant_changes_v360", JSON.stringify(this.changeLog.slice(-100)));
         this._sendToWebhook("Change_Log", entry);
     }
 
@@ -81,7 +81,7 @@ class ErrorAndChangeLogger {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `ant_colony_v320_logs_${Date.now()}.csv`;
+        a.download = `ant_colony_v360_logs_${Date.now()}.csv`;
         a.click();
         URL.revokeObjectURL(url);
     }
@@ -90,6 +90,7 @@ class ErrorAndChangeLogger {
 class SoundEngine {
     constructor() {
         this.enabled = true;
+        this.sleepQuiet = false;
         this.ctx = null;
         this.lastDigTime = 0;
         this.lastMistTime = 0;
@@ -104,7 +105,7 @@ class SoundEngine {
     }
 
     playDig() {
-        if (!this.enabled || !this.ctx) return;
+        if (!this.enabled || this.sleepQuiet || !this.ctx) return;
         const now = this.ctx.currentTime;
         if (now - this.lastDigTime < 0.14) return;
         this.lastDigTime = now;
@@ -119,7 +120,7 @@ class SoundEngine {
     }
 
     playChemicalPuff() {
-        if (!this.enabled || !this.ctx) return;
+        if (!this.enabled || this.sleepQuiet || !this.ctx) return;
         const now = this.ctx.currentTime;
         if (now - this.lastMistTime < 0.28) return;
         this.lastMistTime = now;
@@ -134,7 +135,7 @@ class SoundEngine {
     }
 
     playFlightBuzz() {
-        if (!this.enabled || !this.ctx) return;
+        if (!this.enabled || this.sleepQuiet || !this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
         osc.type = "sine";
@@ -147,7 +148,7 @@ class SoundEngine {
     }
 
     playClick(freq = 320) {
-        if (!this.enabled || !this.ctx) return;
+        if (!this.enabled || this.sleepQuiet || !this.ctx) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
         osc.type = "sine";
@@ -156,6 +157,21 @@ class SoundEngine {
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
         osc.connect(gain); gain.connect(this.ctx.destination);
         osc.start(now); osc.stop(now + 0.065);
+    }
+
+    playShutter() {
+        if (!this.enabled || this.sleepQuiet || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        for (const [offset, freq] of [[0, 920], [0.055, 620]]) {
+            const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(180, now + offset + 0.04);
+            gain.gain.setValueAtTime(0.05, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.045);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now + offset); osc.stop(now + offset + 0.05);
+        }
     }
 }
 
@@ -1073,7 +1089,7 @@ class Ant {
         this.angle = lerpAngle(this.angle, this.targetAngle, Math.min(1, 0.25 * Math.max(0.25, stepScale)));
 
         let cellSteps = 0;
-        while (this.moveProgress >= 1.0 && cellSteps < 3) {
+        while (this.moveProgress >= 1.0 && cellSteps < 6) {
             this.moveProgress -= 1.0; cellSteps++;
             this._advanceOneCell(sim);
             if (this.climbState || this.trophTimer > 0) break;

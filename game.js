@@ -1,23 +1,65 @@
-// File: /ant_colony_web/game.js | Version: 3.2.0
+// File: /ant_colony_web/game.js | Version: 3.6.0
 // Main game loop, Sugar/Protein/Water feeding sub-bar, aging & necrophoresis mortality,
 // Colony Field Journal, 1-tap JSON Save Export/Import, live habitat weather & PWA registration.
 
 const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxyFyW_ZCMF4ColDag-dkjHYlC8yAm6xltQoQ-T8uEoa1PcGRXkX4Pb7cJIbdtaG_P6Fw/exec";
-const SAVE_KEY = "bat_ant_colony_save_v320";
-const LEGACY_SAVE_KEYS = ["bat_ant_colony_save_v310", "bat_ant_colony_save_v300", "bat_ant_colony_save_v2100", "bat_ant_colony_save_v290", "bat_ant_colony_save_v280", "bat_ant_colony_save_v270"];
+const ACTIVE_SLOT_KEY = "bat_ant_active_slot_v330";
+const SLOT_SAVE_PREFIX = "bat_ant_colony_slot_v330_";
+const MAX_SLOTS = 3;
+const LEGACY_SAVE_KEYS = ["bat_ant_colony_save_v320", "bat_ant_colony_save_v310", "bat_ant_colony_save_v300", "bat_ant_colony_save_v2100", "bat_ant_colony_save_v290", "bat_ant_colony_save_v280", "bat_ant_colony_save_v270"];
 const DAYS_PER_SEASON = 3;
 
 const SPEED_PRESETS = [
-    { mult: 0.25, label: "0.25x", desc: "0.25x (Chill)" },
-    { mult: 0.50, label: "0.5x",  desc: "0.5x (Realism)" },
-    { mult: 1.00, label: "1x",    desc: "1x (Normal)" },
-    { mult: 2.00, label: "2x",    desc: "2x (Fast)" },
-    { mult: 4.00, label: "4x",    desc: "4x (Turbo)" }
+    { mult: 0.25, label: "0.5x", desc: "0.5x (Chill)" },
+    { mult: 0.50, label: "1x",   desc: "1x (Normal)" },
+    { mult: 1.00, label: "2x",   desc: "2x (Brisk)" },
+    { mult: 2.00, label: "4x",   desc: "4x (Fast)" },
+    { mult: 4.00, label: "8x",   desc: "8x (Turbo)" },
+    { mult: 8.00, label: "16x",  desc: "16x (Hyper)" }
 ];
 
+const IDLE_MIN_MS = 2 * 60 * 1000;      // 2 minutes minimum away to trigger catch-up
+const IDLE_MAX_MS = 24 * 60 * 60 * 1000; // 24 hours max cap for safe overnight/day progress
+
+function formatAwayDuration(ms) {
+    const mins = Math.max(1, Math.round(ms / 60000));
+    if (mins < 60) return `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+}
+
+let pendingUpdateWorker = null;
+function showUpdateBanner(worker = null) {
+    if (worker) pendingUpdateWorker = worker;
+    const ub = document.getElementById("update-banner");
+    if (ub) ub.classList.add("show");
+}
+
 if ("serviceWorker" in navigator) {
+    const hadController = !!navigator.serviceWorker.controller;
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadController && !refreshing) {
+            showUpdateBanner(null);
+        }
+    });
     window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker.register("./sw.js").then((reg) => {
+            if (reg.waiting && hadController) showUpdateBanner(reg.waiting);
+            reg.addEventListener("updatefound", () => {
+                const nw = reg.installing;
+                if (!nw) return;
+                nw.addEventListener("statechange", () => {
+                    if (nw.state === "installed" && navigator.serviceWorker.controller) {
+                        showUpdateBanner(nw);
+                    }
+                });
+            });
+            document.addEventListener("visibilitychange", () => {
+                if (document.visibilityState === "visible") reg.update().catch(() => {});
+            });
+        }).catch(() => {});
     });
 }
 
@@ -36,11 +78,14 @@ class AntFarmGame {
         this.logger = logger;
         this.sound = sound;
         this.wxService = wxService;
+        this.soundscape = new SleepSoundscapeEngine(sound, logger);
+        this.badges = new FieldBadgeTracker();
         this.inspector = new ColonyInspector(this);
 
         this.activeTool = "food";
         this.foodDropType = "sugar"; // 'sugar' | 'protein' | 'water'
-        this.speedIndex = 2;
+        this.speedIndex = 1;
+        this.hiddenAt = 0;
         this.isPaused = false;
         this.manualRain = false;
         this.showPheromones = false;
@@ -76,33 +121,78 @@ class AntFarmGame {
         this.refusePileCount = 0;
 
         this.cam = { scale: 1.0, offsetX: 0, offsetY: 0 };
+        this.driftClock = 0;
+        this.driftYieldUntil = 0;
         this.pointers = new Map();
         this.lastPinchDist = 0;
         this.lastPinchMid = null;
         this.wasGesture = false;
 
+        const savedSlot = parseInt(localStorage.getItem(ACTIVE_SLOT_KEY) || "1", 10);
+        this.activeSlot = (savedSlot >= 1 && savedSlot <= MAX_SLOTS) ? savedSlot : 1;
+        this.prevActiveSlot = this.activeSlot;
+        this.pendingNewSlot = false;
+
         this._resize();
         this._bindUI();
 
-        if (!this.loadColony()) {
+        let startupIdleReport = null;
+        if (!this.loadColony(this.activeSlot)) {
             this.resetColony("acrobat");
+            this.renderTerrariumRack();
             document.getElementById("species-modal").classList.remove("hidden");
         } else {
-            showToast("v3.2.0 Bioactive! Isopods, Springtails & Co-op Prey Hauling.");
+            this.currentWx = this.wxService.getEffective(this.species, this.getSimSeasonKey(), this.manualRain);
+            startupIdleReport = this.applyOfflineCatchUp(this.lastLoadedSavedAt, this.activeSlot);
+            if (!startupIdleReport) {
+                showToast(`v3.6.0 Terrarium #${this.activeSlot}: ${this.species.name} ready!`);
+            }
         }
 
         this.currentWx = this.wxService.getEffective(this.species, this.getSimSeasonKey(), this.manualRain);
         this.world.seasonGrassColor = this.currentSeason.grassColor;
+        if (startupIdleReport) this.showIdleReport(startupIdleReport);
+        this.soundscape._applyVisualSleepStyles();
+        this.soundscape.onTimerFinish = () => {
+            this.saveColony(false);
+            this.isPaused = true;
+            this.sound.sleepQuiet = false;
+            this.soundscape.setAutoDrift(false);
+            this._syncSpeedUI();
+            this._syncSleepUI();
+            showToast("Sleep Timer finished — colony saved & resting.");
+        };
+
         this._syncSpeedUI();
         this._syncWeatherUI();
         this._syncFoodSubbarLabels();
+        this._syncSleepUI();
+        this.badges.evaluate(this);
         this.refreshLiveWeather(false);
 
+        setInterval(() => {
+            this.soundscape.tick();
+            this._syncSleepTimerDisplay();
+        }, 1000);
+        setInterval(() => { this.badges.evaluate(this); }, 8000);
         setInterval(() => this.saveColony(false), 15000);
         setInterval(() => { if (this.wxService.mode === "live") this.refreshLiveWeather(false); }, 30 * 60 * 1000);
         document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "hidden") this.saveColony(false);
-            else this.lastFrameTime = performance.now();
+            if (document.visibilityState === "hidden") {
+                this.hiddenAt = Date.now();
+                this.saveColony(false);
+            } else {
+                this.lastFrameTime = performance.now();
+                if (this.soundscape && this.soundscape.getRemainingMs() > 0) this.soundscape.requestWakeLock();
+                if (this.hiddenAt && !this.isPaused && !this.pendingNewSlot) {
+                    const away = Date.now() - this.hiddenAt;
+                    if (away >= IDLE_MIN_MS) {
+                        const rep = this.applyOfflineCatchUp(this.hiddenAt, this.activeSlot);
+                        if (rep) this.showIdleReport(rep);
+                    }
+                }
+                this.hiddenAt = 0;
+            }
         });
         window.addEventListener("pagehide", () => this.saveColony(false));
         window.addEventListener("resize", () => this._resize());
@@ -229,6 +319,119 @@ class AntFarmGame {
 
     togglePause() { this.isPaused = !this.isPaused; this._syncSpeedUI(); this.sound.playClick(this.isPaused ? 220 : 440); }
 
+    _syncSleepTimerDisplay() {
+        const sc = this.soundscape;
+        if (!sc) return;
+        const remStr = sc.formatRemaining();
+        const pill = document.getElementById("sleep-pill");
+        if (pill) {
+            if (remStr) {
+                pill.textContent = sc.isFading ? `🌙 Fading ${remStr}` : `🌙 ${remStr}`;
+                pill.classList.add("show");
+            } else {
+                pill.classList.remove("show");
+            }
+        }
+        const stEl = document.getElementById("sleep-timer-status");
+        if (stEl) stEl.textContent = remStr ? (sc.isFading ? `Fading out (${remStr})` : `${remStr} left`) : "Off";
+
+        const audBtn = document.getElementById("btn-audio");
+        if (audBtn) {
+            const active = sc.preset !== "off" || !!remStr;
+            audBtn.classList.toggle("sleep-on", active);
+            if (remStr) audBtn.textContent = `${Math.ceil(sc.getRemainingMs() / 60000)}m`;
+            else if (sc.preset !== "off") audBtn.textContent = "Calm";
+            else audBtn.textContent = this.sound.enabled ? "Audio" : "Mute";
+        }
+        this.sound.sleepQuiet = sc.shouldSuppressClicks();
+    }
+
+    _syncSleepUI() {
+        const sc = this.soundscape;
+        if (!sc) return;
+        const names = { off: "Off", cozy: "Cozy Mix", rain: "Gentle Rain", earth: "Earth Hum", crickets: "Night Crickets", custom: "Custom Mix" };
+        const ps = document.getElementById("sleep-preset-status");
+        if (ps) ps.textContent = names[sc.preset] || sc.preset;
+        document.querySelectorAll(".sleep-pill-btn[data-sound-preset]").forEach((b) => {
+            b.classList.toggle("active", b.dataset.soundPreset === sc.preset);
+        });
+        document.querySelectorAll(".sleep-pill-btn[data-sleep-min]").forEach((b) => {
+            b.classList.toggle("active", Number(b.dataset.sleepMin) === sc.timerDurationMin);
+        });
+        const sl = document.getElementById("sleep-vol-slider"), vv = document.getElementById("sleep-vol-val");
+        if (sl) sl.value = String(Math.round(sc.volume * 100));
+        if (vv) vv.textContent = `${Math.round(sc.volume * 100)}%`;
+
+        for (const k of ["earth", "rain", "crickets", "rustle"]) {
+            const pct = Math.round((sc.layers[k] || 0) * 100);
+            const inp = document.getElementById(`mix-${k}`), valEl = document.getElementById(`mix-${k}-val`);
+            if (inp) inp.value = String(pct);
+            if (valEl) valEl.textContent = `${pct}%`;
+        }
+
+        const dl = document.getElementById("dim-level-slider"), dlv = document.getElementById("dim-level-val");
+        if (dl) dl.value = String(Math.round(sc.dimLevel * 100));
+        if (dlv) dlv.textContent = `${Math.round(sc.dimLevel * 100)}%`;
+
+        const dimBtn = document.getElementById("btn-night-dim");
+        if (dimBtn) { dimBtn.textContent = `Red-Light Dim: ${sc.nightDim ? "On" : "Off"}`; dimBtn.classList.toggle("on", sc.nightDim); }
+        const driftBtn = document.getElementById("btn-auto-drift");
+        if (driftBtn) { driftBtn.textContent = `Auto-Drift: ${sc.autoDrift ? "On" : "Off"}`; driftBtn.classList.toggle("on-drift", sc.autoDrift); }
+        const zenBtn = document.getElementById("btn-zen-clean");
+        if (zenBtn) { zenBtn.textContent = `Zen Clean: ${sc.zenClean ? "On" : "Off"}`; zenBtn.classList.toggle("on-calm", sc.zenClean); }
+        const qBtn = document.getElementById("btn-sleep-quiet");
+        if (qBtn) { qBtn.textContent = `Quiet Clicks: ${sc.muteClicksInSleep ? "On" : "Off"}`; qBtn.classList.toggle("on-calm", sc.muteClicksInSleep); }
+        const sfxBtn = document.getElementById("btn-toggle-sfx");
+        if (sfxBtn) { sfxBtn.textContent = `Game SFX: ${this.sound.enabled ? "On" : "Muted"}`; sfxBtn.classList.toggle("on-calm", this.sound.enabled); }
+        this._syncSleepTimerDisplay();
+    }
+
+    _stepAutoCameraDrift(baseDt) {
+        if (!this.soundscape || !this.soundscape.autoDrift || this.isPaused || !this.world) return;
+        if (this.pointers.size > 0 || Date.now() < this.driftYieldUntil) return;
+
+        const w = this.world, cs = w.cellSize;
+        const pts = [];
+        if (w.queenRow >= w.surfaceRow) pts.push({ x: w.queenCol * cs, y: w.queenRow * cs, scale: 1.95 });
+        if (w.pupaeCarved) pts.push({ x: w.pupaeCol * cs, y: w.pupaeRow * cs, scale: 1.85 });
+        if (w.granaryCarved) pts.push({ x: w.granaryCol * cs, y: w.granaryRow * cs, scale: 1.90 });
+        if (w.deepCarved) pts.push({ x: w.deepCol * cs, y: w.deepRow * cs, scale: 1.85 });
+        // Always include peaceful surface entrance & bioactive ground view
+        pts.push({ x: w.nestCol * cs, y: (w.surfaceRow - 1.5) * cs, scale: 1.65 });
+        if (this.species.tendsAphids) pts.push({ x: w.aphidPlantCol * cs, y: (w.surfaceRow - 2.5) * cs, scale: 1.80 });
+        if (pts.length === 0) return;
+
+        // Smooth ~14-second sine-eased glide between each chamber stop
+        this.driftClock += baseDt * 0.00115;
+        const n = pts.length;
+        const idx0 = Math.floor(this.driftClock) % n;
+        const idx1 = (idx0 + 1) % n;
+        const frac = this.driftClock - Math.floor(this.driftClock);
+        // Dwell gently for the first 35% of each segment, then ease-in-out smoothly
+        const moveT = frac < 0.35 ? 0 : (frac - 0.35) / 0.65;
+        const ease = 0.5 - 0.5 * Math.cos(moveT * Math.PI);
+
+        const p0 = pts[idx0], p1 = pts[idx1];
+        const tx = p0.x + (p1.x - p0.x) * ease;
+        const ty = p0.y + (p1.y - p0.y) * ease;
+        const ts = p0.scale + (p1.scale - p0.scale) * ease;
+
+        const targetOffX = this.canvas.width * 0.5 - tx * ts;
+        const targetOffY = this.canvas.height * 0.5 - ty * ts;
+        const lerpRate = Math.min(0.08, 0.025 * baseDt);
+        this.cam.scale += (ts - this.cam.scale) * lerpRate;
+        this.cam.offsetX += (targetOffX - this.cam.offsetX) * lerpRate;
+        this.cam.offsetY += (targetOffY - this.cam.offsetY) * lerpRate;
+        this._clampCamera();
+    }
+
+    openBadgesModal() {
+        this.badges.evaluate(this);
+        document.getElementById("badges-summary").textContent = `Unlocked ${this.badges.getCount()} of ${this.badges.getTotal()} badges across your 3-Colony Terrarium Rack.`;
+        document.getElementById("badges-grid").innerHTML = this.badges.renderListHTML();
+        document.getElementById("badges-modal").classList.remove("hidden");
+    }
+
     _syncSpeedUI() {
         const preset = SPEED_PRESETS[this.speedIndex];
         const sb = document.getElementById("btn-speed"), pb = document.getElementById("btn-pause"), bn = document.getElementById("pause-banner"), ml = document.getElementById("menu-speed-label");
@@ -317,9 +520,426 @@ class AntFarmGame {
         }
     }
 
+    getSlotKey(slot = this.activeSlot) { return `${SLOT_SAVE_PREFIX}${slot}`; }
+
+    getSlotSummary(slot) {
+        try {
+            let raw = localStorage.getItem(this.getSlotKey(slot));
+            if (!raw && slot === 1) {
+                for (const k of LEGACY_SAVE_KEYS) { raw = localStorage.getItem(k); if (raw) break; }
+            }
+            if (!raw) return null;
+            const d = JSON.parse(raw);
+            if (!d || !d.speciesKey || !SPECIES_CONFIG[d.speciesKey]) return null;
+            const sp = SPECIES_CONFIG[d.speciesKey];
+            const ants = Array.isArray(d.ants) ? d.ants.length + 1 : 1;
+            const day = (d.stats && d.stats.days) ? d.stats.days : 1;
+            const savedAt = typeof d.savedAt === "number" ? d.savedAt : 0;
+            return { slot, speciesKey: d.speciesKey, name: sp.name, city: sp.habitat.city, ants, day, savedAt };
+        } catch (err) { return null; }
+    }
+
+    _updateSpeciesBadge() {
+        const el = document.getElementById("btn-species");
+        if (el && this.species) el.textContent = `#${this.activeSlot} ${this.species.name}`;
+        const clr = document.getElementById("btn-clear-save");
+        if (clr) clr.textContent = `Reset Terrarium #${this.activeSlot} Only`;
+    }
+
+    renderTerrariumRack() {
+        const buildHTML = () => {
+            let html = "";
+            for (let s = 1; s <= MAX_SLOTS; s++) {
+                const isAct = s === this.activeSlot;
+                const info = (isAct && !this.pendingNewSlot && this.species)
+                    ? { name: this.species.name, city: this.species.habitat.city, ants: this.ants.length + 1, day: this.stats.days }
+                    : this.getSlotSummary(s);
+                const cls = `rack-slot${isAct ? " active" : ""}${!info ? " empty" : ""}`;
+                const badge = isAct ? `<span class="rack-pill">ACTIVE</span>` : (info ? "" : `<span style="color:#7ee36f;">+</span>`);
+                const title = info ? info.name : "Empty Slot";
+                const meta = info ? `Day ${info.day} • ${info.ants} ants` : "Tap to found";
+                const awayMs = (!isAct && info && info.savedAt) ? (Date.now() - info.savedAt) : 0;
+                const idleTag = awayMs >= IDLE_MIN_MS ? `<div class="rack-idle">${formatAwayDuration(Math.min(awayMs, IDLE_MAX_MS))} idle</div>` : "";
+                html += `<div class="${cls}" data-slot="${s}">` +
+                        `<div class="rack-slot-num"><span>#${s}</span>${badge}</div>` +
+                        `<div class="rack-slot-name">${title}</div>` +
+                        `<div class="rack-slot-meta">${meta}</div>` +
+                        idleTag +
+                        `</div>`;
+            }
+            return html;
+        };
+        const html = buildHTML();
+        for (const id of ["species-rack-grid", "menu-rack-grid"]) {
+            const container = document.getElementById(id);
+            if (!container) continue;
+            container.innerHTML = html;
+            container.querySelectorAll(".rack-slot").forEach((card) => {
+                card.addEventListener("click", () => {
+                    this.sound.unlock();
+                    this.switchSlot(Number(card.dataset.slot), id === "menu-rack-grid");
+                });
+            });
+        }
+        const hint = document.getElementById("species-rack-hint");
+        if (hint) {
+            const cur = this.getSlotSummary(this.activeSlot);
+            hint.textContent = cur
+                ? `Terrarium #${this.activeSlot} has ${cur.name} (Day ${cur.day}). Tap an Empty Slot above to keep it, or tap a species to replace #${this.activeSlot}.`
+                : `Terrarium #${this.activeSlot} is empty! Tap any species below to found a new colony here.`;
+        }
+    }
+
+    switchSlot(targetSlot, fromMenu = false) {
+        if (targetSlot < 1 || targetSlot > MAX_SLOTS) return;
+        if (targetSlot === this.activeSlot) {
+            if (fromMenu) document.getElementById("logs-modal").classList.add("hidden");
+            return;
+        }
+        // Always save current live colony before switching (unless currently picking a species for an empty slot)
+        if (!this.pendingNewSlot) {
+            this.saveColony(false);
+            this.prevActiveSlot = this.activeSlot;
+        }
+        this.activeSlot = targetSlot;
+
+        const existing = this.getSlotSummary(targetSlot);
+        if (existing && this.loadColony(targetSlot)) {
+            this.pendingNewSlot = false;
+            this.prevActiveSlot = targetSlot;
+            localStorage.setItem(ACTIVE_SLOT_KEY, String(this.activeSlot));
+            this.currentWx = this.wxService.getEffective(this.species, this.getSimSeasonKey(), this.manualRain);
+            const idleRep = this.applyOfflineCatchUp(this.lastLoadedSavedAt, targetSlot);
+            this.world.seasonGrassColor = this.currentSeason.grassColor;
+            this.world.terrainDirty = true;
+            this._syncSpeedUI(); this._syncWeatherUI(); this._syncFoodSubbarLabels(); this._updateSpeciesBadge();
+            this.refreshLiveWeather(false);
+            this.renderTerrariumRack();
+            document.getElementById("species-modal").classList.add("hidden");
+            document.getElementById("logs-modal").classList.add("hidden");
+            this.sound.playClick(540);
+            if (idleRep) this.showIdleReport(idleRep);
+            else showToast(`Switched to #${targetSlot}: ${this.species.name} (Day ${this.stats.days}, ${this.ants.length + 1} ants)!`);
+        } else {
+            // Empty slot -> guard autosave until user picks a species!
+            this.pendingNewSlot = true;
+            this.sound.playClick(460);
+            document.getElementById("logs-modal").classList.add("hidden");
+            document.getElementById("species-modal").classList.remove("hidden");
+            this.renderTerrariumRack();
+            showToast(`Terrarium #${targetSlot} selected — pick a species to found!`);
+        }
+    }
+
+    takeSnapshot() {
+        try {
+            // Render a crisp frame first
+            this.render();
+            const out = document.createElement("canvas");
+            out.width = this.canvas.width;
+            out.height = this.canvas.height;
+            const octx = out.getContext("2d");
+            octx.drawImage(this.canvas, 0, 0);
+
+            // Clean unobtrusive terrarium museum stamp at bottom-right
+            const wx = this.currentWx || { city: this.species.habitat.city, tempF: "--", condition: "" };
+            const stamp = `Terrarium #${this.activeSlot} • ${this.species.name} (${this.species.scientific}) • Day ${this.stats.days} • ${this.ants.length + 1} Ants • ${wx.city} ${wx.tempF}°F`;
+            octx.font = "600 10.5px system-ui, sans-serif";
+            const tw = octx.measureText(stamp).width;
+            const padX = 10, boxH = 22;
+            const bx = Math.max(6, out.width - tw - padX * 2 - 8);
+            const by = out.height - boxH - 8;
+            octx.fillStyle = "rgba(18, 14, 11, 0.80)";
+            octx.beginPath();
+            if (octx.roundRect) octx.roundRect(bx, by, tw + padX * 2, boxH, 6);
+            else octx.rect(bx, by, tw + padX * 2, boxH);
+            octx.fill();
+            octx.strokeStyle = "rgba(245, 204, 71, 0.55)";
+            octx.lineWidth = 1;
+            octx.stroke();
+            octx.fillStyle = "#f5e6c4";
+            octx.textBaseline = "middle";
+            octx.fillText(stamp, bx + padX, by + boxH * 0.52);
+
+            // Shutter flash & sound
+            const fl = document.getElementById("shutter-flash");
+            if (fl) {
+                fl.classList.add("flash");
+                requestAnimationFrame(() => requestAnimationFrame(() => fl.classList.remove("flash")));
+            }
+            this.sound.playShutter();
+
+            const url = out.toDataURL("image/png");
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `ant_terrarium_slot${this.activeSlot}_${this.speciesKey}_day${this.stats.days}.png`;
+            a.click();
+            showToast(`PNG Snapshot saved (#${this.activeSlot} ${this.species.name})!`);
+        } catch (err) {
+            this.logger.logError("takeSnapshot", "MEDIUM", "SnapshotError", err.message, err.stack);
+            showToast("Snapshot failed — see error log.");
+        }
+    }
+
+    applyOfflineCatchUp(savedAt, slotNum = this.activeSlot) {
+        if (!savedAt || typeof savedAt !== "number") return null;
+        const rawElapsedMs = Date.now() - savedAt;
+        if (rawElapsedMs < IDLE_MIN_MS) return null;
+
+        const capped = rawElapsedMs > IDLE_MAX_MS;
+        const elapsedMs = Math.min(IDLE_MAX_MS, rawElapsedMs);
+        const elapsedMin = elapsedMs / 60000;
+        const elapsedHours = elapsedMin / 60;
+        const simDays = elapsedHours / 2.0; // Calm pacing: 1 sim day per 2 real hours away (max 12 days / 24h)
+
+        const beforeAnts = this.ants.length;
+        const beforeFood = this.foodStored;
+        const beforeProt = this.proteinStored;
+        const beforeCompost = this.stats.wasteComposted || 0;
+        const beforePupaeCarved = this.world.pupaeCarved;
+        const beforeGranaryCarved = this.world.granaryCarved;
+        const beforeDeepCarved = this.world.deepCarved;
+        const highlights = [];
+
+        // Advance calendar gently
+        const prevTod = this.timeOfDay;
+        const totalTod = prevTod + simDays;
+        const wholeDays = Math.floor(totalTod);
+        this.timeOfDay = totalTod % 1.0;
+        if (wholeDays > 0) {
+            this.stats.days += wholeDays;
+            if (this.wxService.mode === "sim") {
+                this.seasonDayCounter += wholeDays;
+                while (this.seasonDayCounter >= DAYS_PER_SEASON) {
+                    this.seasonDayCounter -= DAYS_PER_SEASON;
+                    this.simSeasonIdx = (this.simSeasonIdx + 1) % this.species.habitat.seasonCycle.length;
+                }
+            }
+        }
+        this.currentWx = this.wxService.getEffective(this.species, this.getSimSeasonKey(), this.manualRain);
+
+        // Diapause check: colony sleeps safely & conserves resources!
+        if (this.isInDiapause()) {
+            const isoCompost = Math.min(this.refusePileCount, Math.floor(elapsedMin / 45));
+            if (isoCompost > 0) {
+                this.refusePileCount -= isoCompost;
+                this.stats.wasteComposted = (this.stats.wasteComposted || 0) + isoCompost;
+            }
+            if (this.isRainingNow()) this.hydration = Math.min(100, this.hydration + 10);
+            else this.hydration = Math.max(52, this.hydration - elapsedHours * 0.4);
+            highlights.push(`Winter Diapause (${this.currentWx.tempF}°F) — colony huddled safely and conserved stores.`);
+            this.addJournal(`Offline ${formatAwayDuration(elapsedMs)} (Diapause): colony rested safely.`);
+            this.saveColony(false);
+            return {
+                slot: slotNum, speciesName: this.species.name, foodLabel: this.species.foodLabel,
+                awayStr: formatAwayDuration(elapsedMs) + (capped ? " (24h cap)" : ""),
+                deltaAnts: 0, deltaFood: 0, deltaProt: 0,
+                broodNow: this.broodItems.length, composted: isoCompost,
+                hydration: Math.round(this.hydration), highlights
+            };
+        }
+
+        // 1. Founding Queen excavation catch-up if she was still digging
+        if (this.queen && (this.queen.phase === "searching" || this.queen.phase === "digging_shaft" || this.queen.phase === "carving_chamber") && elapsedMin >= 3) {
+            this.queen.hasWings = false;
+            const w = this.world;
+            for (let r = w.surfaceRow; r <= w.targetFoundingRow; r++) {
+                w.cells[w.idx(w.nestCol, r)] = 0; w.cells[w.idx(w.nestCol + 1, r)] = 0;
+            }
+            w.queenCol = w.nestCol; w.queenRow = w.targetFoundingRow;
+            w._carveEllipse(w.queenCol, w.queenRow, 4, 2);
+            if (this.species.usesCarton) w.applyCartonLiningAround(w.queenCol, w.queenRow, 5);
+            if (this.species.foundingMode === "claustral" || this.species.foundingMode === "fungus") {
+                w.sealClaustralEntrance();
+                if (this.species.foundingMode === "fungus" && this.fungusSize < 6) this.fungusSize = 6;
+            }
+            w.rebuildNavigation(); w.terrainDirty = true;
+            this.queen.c = w.queenCol; this.queen.r = w.queenRow;
+            this.queen.prevC = w.queenCol; this.queen.prevR = w.queenRow;
+            this.queen.phase = "founding";
+            highlights.push(`Queen finished excavating her founding cell!`);
+        }
+
+        // 2. Bioactive Clean-Up Crew composting (Isopods & Springtails)
+        const isoPower = Math.max(1, this.isopods.length);
+        const compostedRefuse = Math.min(this.refusePileCount, Math.floor((elapsedMin / 14) * isoPower));
+        if (compostedRefuse > 0) {
+            this.refusePileCount -= compostedRefuse;
+            this.stats.wasteComposted = (this.stats.wasteComposted || 0) + compostedRefuse;
+            if (this.isopods.length > 0) {
+                for (let i = 0; i < compostedRefuse; i++) this.isopods[i % this.isopods.length].composted++;
+            }
+        }
+        const cleanedCorpses = this.corpses.length;
+        if (cleanedCorpses > 0 && elapsedMin >= 5) {
+            this.corpses = [];
+            this.stats.burials += cleanedCorpses;
+        }
+
+        // 3. Cooperative Heavy-Prey Hauling & Surface Resource Foraging
+        const foragers = this.ants.filter((a) => a.caste === "forager").length;
+        const majors = this.ants.filter((a) => a.caste === "major").length;
+        let coopHauled = 0;
+        if (!this.world.entranceSealed && (foragers + majors) >= 2 && elapsedMin >= 6 && this.wildPrey.length > 0) {
+            for (let i = this.wildPrey.length - 1; i >= 0; i--) {
+                const wp = this.wildPrey[i];
+                this.proteinStored += wp.rewardProtein;
+                this.foodStored += wp.rewardSugar;
+                if (this.species.usesFungus) this.fungusSize = Math.min(44, this.fungusSize + 3.5);
+                this.stats.foodHarvested += wp.rewardProtein;
+                this.stats.coopHauls++;
+                coopHauled++;
+                this.wildPrey.splice(i, 1);
+            }
+            if (coopHauled > 0) highlights.push(`Workers cooperatively hauled ${coopHauled} surface prey home!`);
+        }
+
+        if (!this.world.entranceSealed && (foragers > 0 || (this.species.foundingMode === "semi-claustral" && this.queen))) {
+            let harvestBudget = Math.min(48, Math.max(1, Math.round((Math.max(1, foragers) * 1.35) * elapsedHours + 1)));
+            // Harvest existing dropped surface food first
+            for (let i = this.foods.length - 1; i >= 0 && harvestBudget > 0; i--) {
+                const f = this.foods[i];
+                const take = Math.min(f.units, harvestBudget);
+                for (let k = 0; k < take; k++) this.deliverFood(f.type || "sugar");
+                f.units -= take;
+                harvestBudget -= take;
+                if (f.units <= 0) this.foods.splice(i, 1);
+            }
+            // Ambient wild foraging (dew, aphids, stray insects, seeds/leaves)
+            if (harvestBudget > 0 && !this.isSnowingNow()) {
+                const wildCarb = Math.min(18, Math.floor(harvestBudget * 0.55));
+                const wildProt = Math.min(10, Math.floor(harvestBudget * 0.25));
+                if (wildCarb > 0) {
+                    this.foodStored += wildCarb;
+                    this.stats.foodHarvested += wildCarb;
+                    if (this.species.usesFungus) this.fungusSize = Math.min(44, this.fungusSize + wildCarb * 0.65);
+                }
+                if (wildProt > 0) {
+                    this.proteinStored += wildProt;
+                    this.stats.foodHarvested += wildProt;
+                }
+                if (this.species.tendsAphids) this.aphidHoneydew = Math.min(15, this.aphidHoneydew + Math.floor(elapsedHours * 2));
+            }
+        }
+
+        // 4. Hydration balance (safe offline floor at 32% so colonies never desiccate overnight)
+        if (this.isRainingNow()) {
+            this.hydration = Math.min(100, this.hydration + elapsedHours * 14);
+        } else if (this.species.usesRepletes && this.world.deepCarved) {
+            this.hydration = Math.min(100, this.hydration + elapsedHours * 4);
+        } else {
+            const dryFactor = (this.currentWx && this.currentWx.humidity < 40) ? 1.3 : 1.0;
+            this.hydration = Math.max(32, this.hydration - elapsedHours * 1.9 * (this.species.hydrationDrain || 0.6) * dryFactor);
+        }
+
+        // 5. Brood Growth, Queen Egg-Laying & Worker Eclosion (stepped cleanly in slices)
+        const slices = Math.min(24, Math.max(1, Math.round(elapsedMin / 6)));
+        const sliceMin = elapsedMin / slices;
+        const seasonMult = this.currentWx.tempF < 55 ? 0.5 : (this.currentSeason.broodMult || 1.0);
+        const bioBonus = this.springtails.length > 0 ? 1.05 : 1.0;
+        const stageRate = (sliceMin / (7.2 * (this.species.broodDuration / 145))) * seasonMult * bioBonus;
+        let newAntsEclosed = 0;
+        const maxOfflineEclose = 18;
+
+        for (let s = 0; s < slices; s++) {
+            // Advance existing brood
+            for (let i = this.broodItems.length - 1; i >= 0; i--) {
+                const b = this.broodItems[i];
+                if (b.stage === "egg") {
+                    b.progress += stageRate * 1.1;
+                    if (b.progress >= 1.0) { b.stage = "larva"; b.progress = 0; }
+                } else if (b.stage === "larva") {
+                    const hasFood = b.isNanitic || this.proteinStored > 0 || (this.species.usesFungus && this.fungusSize > 3) || (this.species.hasBeard && this.foodStored > 1) || (this.queen && this.queen.reserves > 12);
+                    if (hasFood) {
+                        b.progress += stageRate * 0.92;
+                        if (b.progress >= 1.0) { b.stage = "pupa"; b.progress = 0; if (this.world.pupaeCarved) b.zone = "dry"; }
+                    }
+                } else if (b.stage === "pupa") {
+                    b.progress += stageRate * (b.zone === "dry" ? 1.25 : 1.0);
+                    if (b.progress >= 1.0 && newAntsEclosed < maxOfflineEclose && this.ants.length < this.maxAnts) {
+                        this.broodItems.splice(i, 1);
+                        this._ecloseFromPupa(b.isNanitic, b.zone);
+                        newAntsEclosed++;
+                        if (this.queen && this.queen.phase === "founding" && this.ants.length >= 2 && !this.world.entranceSealed) {
+                            this.queen.phase = "established";
+                            this.world._carveEllipse(this.world.queenCol, this.world.queenRow, 5, 3);
+                            highlights.push("First Nanitics opened the nest entrance!");
+                        }
+                    }
+                }
+            }
+            // Queen lays new eggs if resources permit
+            if (this.queen && (this.queen.phase === "founding" || this.queen.phase === "established") && this.ants.length < this.maxAnts) {
+                const maxBrood = this.queen.phase === "founding" ? 5 : Math.min(28, 6 + Math.floor(this.ants.length * 0.45));
+                if (this.broodItems.length < maxBrood) {
+                    if (this.queen.phase === "founding" && (this.queen.reserves >= 14 || this.proteinStored >= 1)) {
+                        if (this.proteinStored >= 1) this.proteinStored--; else this.queen.reserves -= 14;
+                        this.broodItems.push({ stage: "egg", progress: 0, isNanitic: true, zone: "humid" });
+                    } else if (this.queen.phase === "established") {
+                        if (this.proteinStored >= 1) { this.proteinStored--; this.broodItems.push({ stage: "egg", progress: 0, isNanitic: false, zone: "humid" }); }
+                        else if (this.species.usesFungus && this.fungusSize >= 6) { this.fungusSize = Math.max(4, this.fungusSize - 0.5); this.broodItems.push({ stage: "egg", progress: 0, isNanitic: false, zone: "humid" }); }
+                        else if (this.species.hasBeard && this.foodStored >= 2) { this.foodStored -= 2; this.broodItems.push({ stage: "egg", progress: 0, isNanitic: false, zone: "humid" }); }
+                    }
+                }
+            }
+        }
+
+        // 6. Gentle offline aging & automatic burial (capped & safe!)
+        const ageDelta = Math.round(simDays * 1600);
+        let offlineDeaths = 0;
+        for (let i = this.ants.length - 1; i >= 0; i--) {
+            const a = this.ants[i];
+            a.age += ageDelta;
+            a.crop = Math.max(0.45, a.crop);
+            if (a.age >= (a.maxAge || 30000) && this.ants.length > 5 && offlineDeaths < 4 && !this.world.entranceSealed) {
+                this.ants.splice(i, 1);
+                this.stats.deaths++;
+                this.stats.burials++;
+                this.refusePileCount = Math.min(45, this.refusePileCount + 1);
+                offlineDeaths++;
+            }
+        }
+
+        if (!beforePupaeCarved && this.world.pupaeCarved) highlights.push(`Workers carved the <b>${this.species.chamberNames.upper}</b>!`);
+        if (!beforeGranaryCarved && this.world.granaryCarved) highlights.push(`Workers carved the <b>${this.species.chamberNames.side}</b>!`);
+        if (!beforeDeepCarved && this.world.deepCarved) highlights.push(`Colony expanded into the <b>${this.species.chamberNames.deep}</b>!`);
+        if (compostedRefuse > 0) highlights.push(`Powder Blue Isopods composted <b>${compostedRefuse}</b> refuse piles.`);
+        if (offlineDeaths > 0) highlights.push(`${offlineDeaths} elderly worker${offlineDeaths > 1 ? "s" : ""} passed naturally and were buried.`);
+        if (highlights.length === 0) highlights.push("Colony tended brood, patrolled tunnels, and maintained nest hygiene.");
+
+        const deltaAnts = this.ants.length - beforeAnts;
+        const deltaFood = this.foodStored - beforeFood;
+        const deltaProt = this.proteinStored - beforeProt;
+        const awayStr = formatAwayDuration(elapsedMs) + (capped ? " (24h cap)" : "");
+
+        this.addJournal(`Offline ${awayStr}: ${deltaAnts >= 0 ? "+" : ""}${deltaAnts} ants, ${deltaFood >= 0 ? "+" : ""}${deltaFood} ${this.species.foodLabel}, ${deltaProt >= 0 ? "+" : ""}${deltaProt} Pro.`);
+        this.saveColony(false);
+
+        return {
+            slot: slotNum, speciesName: this.species.name, foodLabel: this.species.foodLabel,
+            awayStr, deltaAnts, deltaFood, deltaProt,
+            broodNow: this.broodItems.length, composted: compostedRefuse,
+            hydration: Math.round(this.hydration), highlights
+        };
+    }
+
+    showIdleReport(rep) {
+        if (!rep) return;
+        const modal = document.getElementById("idle-modal");
+        if (!modal) return;
+        const fmt = (n) => (n >= 0 ? `+${n}` : `${n}`);
+        document.getElementById("idle-sub").textContent = `Terrarium #${rep.slot} • ${rep.speciesName} • Away ${rep.awayStr}`;
+        document.getElementById("idle-ants").textContent = fmt(rep.deltaAnts);
+        document.getElementById("idle-food").textContent = `${fmt(rep.deltaFood)} / ${fmt(rep.deltaProt)}`;
+        document.getElementById("idle-brood").textContent = String(rep.broodNow);
+        document.getElementById("idle-bio").textContent = `${rep.composted} / ${rep.hydration}%`;
+        document.getElementById("idle-highlights").innerHTML = rep.highlights.map((h) => `<div>&bull; ${h}</div>`).join("");
+        modal.classList.remove("hidden");
+    }
+
     _buildSavePayload() {
         return {
-            v: "3.2.0", speciesKey: this.speciesKey, speedIndex: this.speedIndex, wxMode: this.wxService.mode,
+            v: "3.6.0", savedAt: Date.now(), speedScaleV34: true, speciesKey: this.speciesKey, speedIndex: this.speedIndex, wxMode: this.wxService.mode,
             showPheromones: this.showPheromones, timeOfDay: this.timeOfDay, simSeasonIdx: this.simSeasonIdx, seasonDayCounter: this.seasonDayCounter,
             foodStored: this.foodStored, proteinStored: this.proteinStored, hydration: Number(this.hydration.toFixed(1)),
             fungusSize: this.fungusSize, aphidHoneydew: this.aphidHoneydew,
@@ -340,9 +960,11 @@ class AntFarmGame {
     }
 
     saveColony(notify = false) {
+        if (this.pendingNewSlot) return;
         try {
-            localStorage.setItem(SAVE_KEY, JSON.stringify(this._buildSavePayload()));
-            if (notify) showToast("Colony saved!");
+            localStorage.setItem(ACTIVE_SLOT_KEY, String(this.activeSlot));
+            localStorage.setItem(this.getSlotKey(this.activeSlot), JSON.stringify(this._buildSavePayload()));
+            if (notify) showToast(`Terrarium #${this.activeSlot} saved!`);
         } catch (err) { this.logger.logError("saveColony", "MEDIUM", "StorageError", err.message, err.stack); }
     }
 
@@ -353,7 +975,7 @@ class AntFarmGame {
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `ant_colony_${this.speciesKey}_day${this.stats.days}.json`;
+            a.download = `ant_colony_slot${this.activeSlot}_${this.speciesKey}_day${this.stats.days}.json`;
             a.click();
             URL.revokeObjectURL(url);
             showToast("Colony .json backup downloaded!");
@@ -373,8 +995,8 @@ class AntFarmGame {
                     showToast("Invalid colony save .json file.");
                     return;
                 }
-                localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
-                if (this.loadColony()) {
+                localStorage.setItem(this.getSlotKey(this.activeSlot), JSON.stringify(parsed));
+                if (this.loadColony(this.activeSlot)) {
                     this.currentWx = this.wxService.getEffective(this.species, this.getSimSeasonKey(), this.manualRain);
                     this.world.seasonGrassColor = this.currentSeason.grassColor;
                     this.world.terrainDirty = true;
@@ -390,16 +1012,19 @@ class AntFarmGame {
         reader.readAsText(file);
     }
 
-    loadColony() {
+    loadColony(slot = this.activeSlot) {
         try {
-            let raw = localStorage.getItem(SAVE_KEY);
-            if (!raw) { for (const k of LEGACY_SAVE_KEYS) { raw = localStorage.getItem(k); if (raw) break; } }
+            let raw = localStorage.getItem(this.getSlotKey(slot));
+            if (!raw && slot === 1) {
+                for (const k of LEGACY_SAVE_KEYS) { raw = localStorage.getItem(k); if (raw) break; }
+            }
             if (!raw) return false;
             const d = JSON.parse(raw);
             if (!d || !d.cells || !SPECIES_CONFIG[d.speciesKey] || !d.queen) return false;
 
             this.speciesKey = d.speciesKey; this.species = SPECIES_CONFIG[this.speciesKey];
-            this.speedIndex = (typeof d.speedIndex === "number" && d.speedIndex >= 0 && d.speedIndex < SPEED_PRESETS.length) ? d.speedIndex : 2;
+            this.lastLoadedSavedAt = typeof d.savedAt === "number" ? d.savedAt : 0;
+            this.speedIndex = (d.speedScaleV34 && typeof d.speedIndex === "number" && d.speedIndex >= 0 && d.speedIndex < SPEED_PRESETS.length) ? d.speedIndex : 1;
             this.wxService.mode = d.wxMode === "sim" ? "sim" : "live";
             this.showPheromones = !!d.showPheromones; this.timeOfDay = d.timeOfDay ?? 0.25;
             this.simSeasonIdx = d.simSeasonIdx ?? d.seasonIndex ?? 0; this.seasonDayCounter = d.seasonDayCounter ?? 0;
@@ -454,7 +1079,7 @@ class AntFarmGame {
                 return a;
             });
 
-            document.getElementById("btn-species").textContent = this.species.name;
+            this._updateSpeciesBadge();
             document.getElementById("btn-scent").classList.toggle("scent-on", this.showPheromones);
             document.getElementById("scent-legend").classList.toggle("show", this.showPheromones);
             document.getElementById("hud-food-label").innerHTML = `${this.species.foodLabel}:<span id="hud-food">${this.foodStored}</span>`;
@@ -465,6 +1090,8 @@ class AntFarmGame {
 
     resetColony(speciesKey) {
         try {
+            this.pendingNewSlot = false;
+            this.prevActiveSlot = this.activeSlot;
             this.speciesKey = speciesKey; this.species = SPECIES_CONFIG[speciesKey];
             this.simSeasonIdx = 0; this.seasonDayCounter = 0; this.inspector.clear();
             this.currentWx = this.wxService.getEffective(this.species, this.getSimSeasonKey(), this.manualRain);
@@ -490,7 +1117,7 @@ class AntFarmGame {
             this.dropFood(Math.floor(this.world.cols * 0.28), 16, "sugar");
             this.dropFood(Math.floor(this.world.cols * 0.72), 14, "protein");
 
-            document.getElementById("btn-species").textContent = this.species.name;
+            this._updateSpeciesBadge();
             document.getElementById("hud-food-label").innerHTML = `${this.species.foodLabel}:<span id="hud-food">${this.foodStored}</span>`;
             this._syncFoodSubbarLabels();
             this._syncWeatherUI(); this.refreshLiveWeather(false); this.saveColony(false);
@@ -629,7 +1256,7 @@ class AntFarmGame {
 
     _bindUI() {
         this.canvas.addEventListener("pointerdown", (e) => {
-            this.sound.unlock(); this.canvas.setPointerCapture(e.pointerId);
+            this.sound.unlock(); this.driftYieldUntil = Date.now() + 12000; this.canvas.setPointerCapture(e.pointerId);
             this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
             if (this.pointers.size === 1) this.wasGesture = false;
             else if (this.pointers.size === 2) {
@@ -685,7 +1312,7 @@ class AntFarmGame {
         this.canvas.addEventListener("pointerup", endPointer);
         this.canvas.addEventListener("pointercancel", endPointer);
         this.canvas.addEventListener("wheel", (e) => {
-            e.preventDefault();
+            e.preventDefault(); this.driftYieldUntil = Date.now() + 12000;
             const rect = this.canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top, oldScale = this.cam.scale;
             const newScale = Math.max(1.0, Math.min(3.5, oldScale * (e.deltaY < 0 ? 1.15 : 0.87)));
             this.cam.offsetX = mx - ((mx - this.cam.offsetX) / oldScale) * newScale;
@@ -693,7 +1320,7 @@ class AntFarmGame {
             this.cam.scale = newScale; this._clampCamera();
         }, { passive: false });
 
-        document.getElementById("zoom-reset").addEventListener("click", () => { this.cam = { scale: 1.0, offsetX: 0, offsetY: 0 }; this._clampCamera(); });
+        document.getElementById("zoom-reset").addEventListener("click", () => { if (this.soundscape && this.soundscape.autoDrift) { this.soundscape.setAutoDrift(false); this._syncSleepUI(); } this.cam = { scale: 1.0, offsetX: 0, offsetY: 0 }; this._clampCamera(); });
         document.getElementById("insp-close").addEventListener("click", () => this.inspector.clear());
 
         document.querySelectorAll(".btn[data-tool]").forEach((btn) => {
@@ -735,16 +1362,145 @@ class AntFarmGame {
         const rainBtn = document.getElementById("btn-rain");
         rainBtn.addEventListener("click", () => { this.sound.unlock(); this.manualRain = !this.manualRain; rainBtn.classList.toggle("rain-on", this.manualRain); this._syncWeatherUI(); });
 
-        const audioBtn = document.getElementById("btn-audio");
-        audioBtn.addEventListener("click", () => { this.sound.unlock(); this.sound.enabled = !this.sound.enabled; audioBtn.textContent = this.sound.enabled ? "SFX" : "MUTE"; });
+        const sleepModal = document.getElementById("sleep-modal");
+        const openSleepModal = () => { this.sound.unlock(); this._syncSleepUI(); sleepModal.classList.remove("hidden"); };
+        document.getElementById("btn-audio").addEventListener("click", openSleepModal);
+        document.getElementById("sleep-pill").addEventListener("click", openSleepModal);
+        document.getElementById("btn-open-sleep").addEventListener("click", () => { document.getElementById("logs-modal").classList.add("hidden"); openSleepModal(); });
+        document.getElementById("btn-close-sleep").addEventListener("click", () => sleepModal.classList.add("hidden"));
+
+        document.getElementById("btn-quick-sleep").addEventListener("click", () => {
+            this.sound.unlock();
+            this.soundscape.setPreset("cozy");
+            this.soundscape.setNightDim(true);
+            this.soundscape.setAutoDrift(true);
+            this.soundscape.setZenClean(true);
+            this.soundscape.setMuteClicksInSleep(true);
+            this.soundscape.setSleepTimer(30);
+            this.driftYieldUntil = 0;
+            this.setSpeedIndex(0, false); // Gentle 0.5x Chill pace
+            this.badges.unlock("sleep_sanctuary", this);
+            this._syncSleepUI();
+            sleepModal.classList.add("hidden");
+            showToast("Bedtime Mode active — Cozy Mix + Auto-Drift + Red Dim + 30m. Sweet dreams!");
+        });
+
+        document.querySelectorAll(".sleep-pill-btn[data-sound-preset]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                this.sound.unlock();
+                this.soundscape.setPreset(btn.dataset.soundPreset);
+                this._syncSleepUI();
+            });
+        });
+
+        for (const layerKey of ["earth", "rain", "crickets", "rustle"]) {
+            document.getElementById(`mix-${layerKey}`).addEventListener("input", (e) => {
+                this.sound.unlock();
+                this.soundscape.setLayerLevel(layerKey, Number(e.target.value) / 100);
+                document.getElementById(`mix-${layerKey}-val`).textContent = `${e.target.value}%`;
+                this._syncSleepUI();
+            });
+        }
+
+        document.querySelectorAll(".sleep-pill-btn[data-sleep-min]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                this.sound.unlock();
+                const mins = Number(btn.dataset.sleepMin);
+                this.soundscape.setSleepTimer(mins);
+                if (mins > 0) this.badges.unlock("sleep_sanctuary", this);
+                this._syncSleepUI();
+            });
+        });
+
+        document.getElementById("btn-extend-sleep").addEventListener("click", () => {
+            this.sound.unlock();
+            this.soundscape.extendSleepTimer(15);
+            this.badges.unlock("sleep_sanctuary", this);
+            this._syncSleepUI();
+            showToast("Sleep Timer extended +15m");
+        });
+
+        document.getElementById("sleep-vol-slider").addEventListener("input", (e) => {
+            this.soundscape.setVolume(Number(e.target.value) / 100);
+            document.getElementById("sleep-vol-val").textContent = `${e.target.value}%`;
+        });
+
+        document.getElementById("dim-level-slider").addEventListener("input", (e) => {
+            this.soundscape.setDimLevel(Number(e.target.value) / 100);
+            if (!this.soundscape.nightDim) this.soundscape.setNightDim(true);
+            this._syncSleepUI();
+        });
+
+        document.getElementById("btn-night-dim").addEventListener("click", () => {
+            this.soundscape.setNightDim(!this.soundscape.nightDim);
+            this._syncSleepUI();
+        });
+        document.getElementById("btn-auto-drift").addEventListener("click", () => {
+            this.soundscape.setAutoDrift(!this.soundscape.autoDrift);
+            this.driftYieldUntil = 0;
+            this._syncSleepUI();
+        });
+        document.getElementById("btn-zen-clean").addEventListener("click", () => {
+            this.soundscape.setZenClean(!this.soundscape.zenClean);
+            this._syncSleepUI();
+        });
+        document.getElementById("btn-sleep-quiet").addEventListener("click", () => {
+            this.soundscape.setMuteClicksInSleep(!this.soundscape.muteClicksInSleep);
+            this._syncSleepUI();
+        });
+        document.getElementById("btn-sleep-chill").addEventListener("click", () => {
+            this.setSpeedIndex(0, true);
+            this._syncSleepUI();
+        });
+        document.getElementById("btn-toggle-sfx").addEventListener("click", () => {
+            this.sound.enabled = !this.sound.enabled;
+            this._syncSleepUI();
+        });
+
+        document.getElementById("btn-open-badges").addEventListener("click", () => {
+            document.getElementById("logs-modal").classList.add("hidden");
+            this.openBadgesModal();
+        });
+        document.getElementById("btn-close-badges").addEventListener("click", () => document.getElementById("badges-modal").classList.add("hidden"));
 
         const helpModal = document.getElementById("help-modal");
         document.getElementById("btn-help").addEventListener("click", () => helpModal.classList.remove("hidden"));
         document.getElementById("btn-close-help").addEventListener("click", () => helpModal.classList.add("hidden"));
+        document.getElementById("btn-close-idle").addEventListener("click", () => { this.sound.unlock(); document.getElementById("idle-modal").classList.add("hidden"); this.sound.playClick(520); });
+
+        document.getElementById("btn-snap").addEventListener("click", () => { this.sound.unlock(); this.takeSnapshot(); });
+        document.getElementById("btn-menu-snap").addEventListener("click", () => { this.sound.unlock(); document.getElementById("logs-modal").classList.add("hidden"); this.takeSnapshot(); });
+
+        document.getElementById("update-banner").addEventListener("click", () => {
+            this.saveColony(false);
+            if (pendingUpdateWorker) {
+                pendingUpdateWorker.postMessage({ type: "SKIP_WAITING" });
+                setTimeout(() => window.location.reload(), 250);
+            } else {
+                window.location.reload();
+            }
+        });
 
         const speciesModal = document.getElementById("species-modal");
-        document.getElementById("btn-species").addEventListener("click", () => speciesModal.classList.remove("hidden"));
-        document.querySelectorAll(".species-card").forEach((card) => card.addEventListener("click", () => { this.sound.unlock(); this.resetColony(card.dataset.species); speciesModal.classList.add("hidden"); }));
+        document.getElementById("btn-species").addEventListener("click", () => {
+            this.saveColony(false);
+            this.renderTerrariumRack();
+            speciesModal.classList.remove("hidden");
+        });
+        document.getElementById("btn-close-species").addEventListener("click", () => {
+            if (this.pendingNewSlot) {
+                this.activeSlot = this.prevActiveSlot || 1;
+                this.pendingNewSlot = false;
+                this._updateSpeciesBadge();
+            }
+            speciesModal.classList.add("hidden");
+        });
+        document.querySelectorAll(".species-card").forEach((card) => card.addEventListener("click", () => {
+            this.sound.unlock();
+            this.resetColony(card.dataset.species);
+            speciesModal.classList.add("hidden");
+            showToast(`Founded ${this.species.name} in Terrarium #${this.activeSlot}!`);
+        }));
 
         const logsModal = document.getElementById("logs-modal");
         document.getElementById("btn-logs").addEventListener("click", () => {
@@ -756,7 +1512,9 @@ class AntFarmGame {
             document.getElementById("st-brood-detail").textContent = `${e}E / ${l}L / ${p}P`;
             document.getElementById("st-special").textContent = `${this.stats.coopHauls} / ${this.stats.alatesFlown} / ${this.stats.burials}`;
             document.getElementById("st-troph").textContent = this.stats.trophallaxis;
-            this._renderJournalUI(); this._syncSpeedUI(); this._syncWeatherUI(); logsModal.classList.remove("hidden");
+            this.badges.evaluate(this);
+            const ob = document.getElementById("btn-open-badges"); if (ob) ob.textContent = `Field Badges (${this.badges.getCount()}/${this.badges.getTotal()})`;
+            this.saveColony(false); this.renderTerrariumRack(); this._updateSpeciesBadge(); this._renderJournalUI(); this._syncSpeedUI(); this._syncWeatherUI(); logsModal.classList.remove("hidden");
         });
         document.getElementById("btn-close-logs").addEventListener("click", () => logsModal.classList.add("hidden"));
         document.getElementById("btn-save-now").addEventListener("click", () => { this.saveColony(true); logsModal.classList.add("hidden"); });
@@ -767,8 +1525,16 @@ class AntFarmGame {
             const file = e.target.files && e.target.files[0];
             if (file) { this.importSaveJson(file); logsModal.classList.add("hidden"); }
         });
-        document.getElementById("btn-clear-save").addEventListener("click", () => { localStorage.removeItem(SAVE_KEY); logsModal.classList.add("hidden"); speciesModal.classList.remove("hidden"); showToast("Choose a species for a new Founding Queen!"); });
-        document.getElementById("btn-test-ping").addEventListener("click", () => { this.logger.logError("WebhookTest", "LOW", "TestPing", "Live Google Sheets sync verified from v3.2.0 PWA", "No stack"); logsModal.classList.add("hidden"); showToast("Test ping sent! Check Error_Log tab."); });
+        document.getElementById("btn-clear-save").addEventListener("click", () => {
+            localStorage.removeItem(this.getSlotKey(this.activeSlot));
+            if (this.activeSlot === 1) LEGACY_SAVE_KEYS.forEach((k) => localStorage.removeItem(k));
+            this.pendingNewSlot = true;
+            logsModal.classList.add("hidden");
+            this.renderTerrariumRack();
+            speciesModal.classList.remove("hidden");
+            showToast(`Terrarium #${this.activeSlot} cleared — choose a new Founding Queen!`);
+        });
+        document.getElementById("btn-test-ping").addEventListener("click", () => { this.logger.logError("WebhookTest", "LOW", "TestPing", "Live Google Sheets sync verified from v3.6.0 PWA", "No stack"); logsModal.classList.add("hidden"); showToast("Test ping sent! Check Error_Log tab."); });
         document.getElementById("btn-export-csv").addEventListener("click", () => { this.logger.exportCSV(); logsModal.classList.add("hidden"); });
     }
 
@@ -879,6 +1645,7 @@ class AntFarmGame {
             const stEl = document.getElementById("stage-text"); if (stEl) stEl.textContent = this._getStageText();
             if (this.inspector.selectedTarget) this.inspector.renderCard();
         }
+        this._stepAutoCameraDrift(baseDt);
         const stepScale = baseDt * this.speedMult;
         if (stepScale <= 0) return;
 
@@ -892,7 +1659,7 @@ class AntFarmGame {
 
         this.tickAccum += stepScale;
         let loops = 0;
-        while (this.tickAccum >= 1.0 && loops < 6) { this.tickAccum -= 1.0; loops++; this._stepDiscreteTick(); }
+        while (this.tickAccum >= 1.0 && loops < 12) { this.tickAccum -= 1.0; loops++; this._stepDiscreteTick(); }
 
         if (this.queen) this.queen.step(this, stepScale);
         for (let i = this.ants.length - 1; i >= 0; i--) {

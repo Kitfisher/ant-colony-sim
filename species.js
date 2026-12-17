@@ -1,4 +1,4 @@
-// File: /ant_colony_web/species.js | Version: 3.2.0
+// File: /ant_colony_web/species.js | Version: 3.6.0
 // Real myrmecological morphology, caste polymorphism, defense traits, and native habitat climate profiles.
 
 const SEASON_DEFS = {
