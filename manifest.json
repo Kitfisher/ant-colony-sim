@@ -1,0 +1,18 @@
+{
+  "name": "Autonomous Ant Colony Sim",
+  "short_name": "Ant Colony",
+  "description": "Mobile-first autonomous ant colony simulator with smooth ant locomotion, anti-stuck pathfinding, digging, granaries, refuse piles, and Queen flood relocation.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14110f",
+  "theme_color": "#211c18",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='36' fill='%23211c18'/><circle cx='66' cy='96' r='22' fill='%23d97b38'/><circle cx='102' cy='96' r='16' fill='%23d97b38'/><circle cx='132' cy='96' r='18' fill='%23d97b38'/><path d='M146 86 L166 72 M146 106 L166 120' stroke='%23f5cc47' stroke-width='5' stroke-linecap='round'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

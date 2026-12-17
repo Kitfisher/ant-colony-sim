@@ -1,0 +1,1720 @@
+<!-- File: /ant_colony_web/index.html | Version: 2.3.1 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#211c18">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="./manifest.json">
+    <title>Ant Colony Sim v2.3.1</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+        body {
+            background: #14110f;
+            color: #f3ede2;
+            font-family: system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100dvh;
+            width: 100vw;
+        }
+        #hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 8px;
+            background: #211c18;
+            border-bottom: 1px solid #3c332b;
+            font-size: 11px;
+            font-weight: 600;
+            z-index: 10;
+        }
+        .hud-group { display: flex; gap: 5px; align-items: center; }
+        .badge {
+            background: #365931;
+            color: #d8ffd1;
+            padding: 3px 6px;
+            border-radius: 5px;
+            font-size: 10.5px;
+            cursor: pointer;
+        }
+        .badge.mode { background: #3b4d6b; color: #dce9ff; }
+        .badge.mute { background: #4a3d33; color: #f0e4d5; }
+        .badge.help { background: #5a4626; color: #ffe7a3; font-weight: 700; padding: 3px 7px; }
+        .stat span { color: #f5cc47; font-weight: 700; }
+        #canvas-wrap { flex: 1; position: relative; overflow: hidden; }
+        canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+        #zoom-reset {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(33, 28, 24, 0.88);
+            border: 1px solid #7ee36f;
+            color: #e9ffe6;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            z-index: 20;
+            display: none;
+            cursor: pointer;
+        }
+        #toolbar {
+            display: flex;
+            padding: 7px 5px;
+            background: #211c18;
+            border-top: 1px solid #3c332b;
+            gap: 4px;
+            z-index: 10;
+        }
+        .btn {
+            flex: 1;
+            padding: 10px 2px;
+            border: 1px solid #4d4338;
+            border-radius: 7px;
+            background: #302923;
+            color: #efe7dc;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+        }
+        .btn.active { background: #3f6e38; border-color: #7ee36f; color: #fff; }
+        .btn.rain-on { background: #2c5a8a; border-color: #7cc4ff; color: #fff; }
+        .btn:active { transform: scale(0.96); }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 12, 10, 0.94);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 18px;
+            z-index: 50;
+            overflow-y: auto;
+        }
+        .modal.hidden { display: none; }
+        .modal h1 { font-size: 20px; margin-bottom: 6px; color: #f5cc47; text-align: center; }
+        .modal p { font-size: 12px; color: #bfb4a3; margin-bottom: 12px; text-align: center; max-width: 340px; line-height: 1.4; }
+        .species-card {
+            width: 100%;
+            max-width: 360px;
+            background: #27211c;
+            border: 1px solid #4a3f35;
+            border-radius: 12px;
+            padding: 13px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+        .species-card:active { transform: scale(0.98); border-color: #7ee36f; }
+        .species-title { font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; }
+        .species-desc { font-size: 11.5px; color: #c7bdb0; margin-top: 4px; line-height: 1.4; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+            max-width: 320px;
+            margin-bottom: 12px;
+        }
+        .stat-box {
+            background: #27211c;
+            border: 1px solid #4a3f35;
+            border-radius: 8px;
+            padding: 8px;
+            text-align: center;
+        }
+        .stat-box .val { font-size: 16px; font-weight: 700; color: #7ee36f; }
+        .stat-box .lbl { font-size: 10.5px; color: #bfb4a3; margin-top: 2px; }
+        .help-list {
+            width: 100%;
+            max-width: 350px;
+            background: #241e19;
+            border: 1px solid #4a3f35;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            line-height: 1.45;
+            color: #e6ddd0;
+        }
+        .help-list div { margin-bottom: 6px; }
+        .help-list b { color: #f5cc47; }
+        .log-action-btn {
+            width: 100%;
+            max-width: 320px;
+            padding: 11px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            border: 1px solid #52473c;
+            background: #2e2721;
+            color: #f3ede2;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .log-action-btn.primary { background: #365931; border-color: #7ee36f; }
+        .log-action-btn.danger { background: #5c2320; border-color: #ff6352; }
+        #toast {
+            position: fixed;
+            bottom: 66px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(34, 58, 30, 0.95);
+            border: 1px solid #7ee36f;
+            color: #e9ffe6;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            z-index: 60;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s;
+            white-space: nowrap;
+        }
+        #toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <div id="hud">
+        <div class="hud-group">
+            <span class="badge" id="btn-species">Harvester</span>
+            <span class="badge mode" id="btn-mode">Arcade</span>
+            <span class="badge mute" id="btn-audio">SFX</span>
+            <span class="badge help" id="btn-help">?</span>
+        </div>
+        <div class="hud-group">
+            <div class="stat">Ants:<span id="hud-ants">0</span></div>
+            <div class="stat">Brood:<span id="hud-brood">0</span></div>
+            <div class="stat" id="hud-food-label">Seeds:<span id="hud-food">0</span></div>
+        </div>
+    </div>
+
+    <div id="canvas-wrap">
+        <canvas id="game-canvas"></canvas>
+        <button id="zoom-reset">Reset Zoom (1.0x)</button>
+    </div>
+
+    <div id="toolbar">
+        <button class="btn active" data-tool="food">Food</button>
+        <button class="btn" data-tool="nudge">Dig</button>
+        <button class="btn" data-tool="raid">Raid</button>
+        <button class="btn" id="btn-rain">Rain</button>
+        <button class="btn" id="btn-logs">Menu</button>
+    </div>
+
+    <div id="toast">Saved!</div>
+
+    <div id="species-modal" class="modal hidden">
+        <h1>Choose Your Ant Colony</h1>
+        <p>v2.3.1: Smooth ant locomotion, anti-stuck pathfinding, offscreen terrain cache, granaries, and Queen flood evacuation.</p>
+
+        <div class="species-card" data-species="harvester">
+            <div class="species-title" style="color:#f0a856;">Harvester Ant <span>Balanced</span></div>
+            <div class="species-desc">Gathers seeds into an underground Granary, carves deep tunnels, and balances workers &amp; soldiers.</div>
+        </div>
+        <div class="species-card" data-species="leafcutter">
+            <div class="species-title" style="color:#7ee36f;">Leafcutter Ant <span>Fungus Farmer</span></div>
+            <div class="species-desc">Harvests leaves to grow a glowing underground Fungus Garden feeding massive soldiers and workers.</div>
+        </div>
+        <div class="species-card" data-species="fire">
+            <div class="species-title" style="color:#ff6352;">Fire Ant <span>Fast &amp; Aggressive</span></div>
+            <div class="species-desc">Rapid excavation, fast brood hatching, and fearless soldiers that overwhelm rival raids.</div>
+        </div>
+    </div>
+
+    <div id="help-modal" class="modal hidden">
+        <h1>How to Play</h1>
+        <div class="help-list">
+            <div><b>Food:</b> Tap to drop surface food. Foragers store it in the underground Granary to feed the Queen and grow Brood.</div>
+            <div><b>Dig:</b> Tap underground to drop a green beacon. Diggers tunnel toward it and haul dirt up to build sloped surface mounds.</div>
+            <div><b>Raid:</b> Tap the surface to spawn purple rival raiders. Your Soldiers rush out to fight them for bonus food.</div>
+            <div><b>Rain &amp; Floods:</b> Toggle storms. If water reaches the Royal Chamber, the Queen autonomously evacuates to dry ground.</div>
+            <div><b>Refuse Pile:</b> Workers haul colony waste out to a dedicated surface midden pile to keep chambers clean.</div>
+            <div><b>Zoom &amp; Save:</b> Pinch with 2 fingers to zoom up to 3.5x; drag with 1 finger to pan. Auto-saves every 15 seconds.</div>
+        </div>
+        <button class="log-action-btn primary" id="btn-close-help">Got It</button>
+    </div>
+
+    <div id="logs-modal" class="modal hidden">
+        <h1>Colony Stats &amp; Menu</h1>
+        <div class="stats-grid">
+            <div class="stat-box"><div class="val" id="st-days">1</div><div class="lbl">Colony Days</div></div>
+            <div class="stat-box"><div class="val" id="st-dug">0</div><div class="lbl">Soil Tiles Dug</div></div>
+            <div class="stat-box"><div class="val" id="st-food">0</div><div class="lbl">Food Harvested</div></div>
+            <div class="stat-box"><div class="val" id="st-raids">0</div><div class="lbl">Raiders Defeated</div></div>
+        </div>
+        <button class="log-action-btn primary" id="btn-save-now">Save Colony Now</button>
+        <button class="log-action-btn" id="btn-test-ping">Send Live Test Ping to Sheet</button>
+        <button class="log-action-btn" id="btn-export-csv">Download Local CSV Backup</button>
+        <button class="log-action-btn danger" id="btn-clear-save">Reset Colony &amp; Clear Save</button>
+        <button class="log-action-btn" id="btn-close-logs">Close</button>
+    </div>
+
+<script>
+// File: /ant_colony_web/index.html (Embedded Modular JS) | Version: 2.3.1
+
+const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxyFyW_ZCMF4ColDag-dkjHYlC8yAm6xltQoQ-T8uEoa1PcGRXkX4Pb7cJIbdtaG_P6Fw/exec";
+const SAVE_KEY = "bat_ant_colony_save_v231";
+const LEGACY_SAVE_KEYS = ["bat_ant_colony_save_v230", "bat_ant_colony_save_v220"];
+
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+}
+
+function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/** Shortest-path angular interpolation so ants turn smoothly instead of snapping. */
+function lerpAngle(a, b, t) {
+    let diff = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    return a + diff * t;
+}
+
+/**
+ * MODULE 1: Error & Change Logger (LocalStorage + CSV + Live Google Sheets Webhook)
+ */
+class ErrorAndChangeLogger {
+    constructor(webhookUrl = "") {
+        this.webhookUrl = webhookUrl;
+        this.errorLog = JSON.parse(localStorage.getItem("bat_ant_errors_v231") || "[]");
+        this.changeLog = JSON.parse(localStorage.getItem("bat_ant_changes_v231") || "[]");
+        if (this.changeLog.length === 0) {
+            this.logChange("2.3.1", "/ant_colony_web/index.html", "Movement & Pathfinding Patch",
+                "Fixed ant jittering and tunnel sticking via smooth sub-pixel interpolation, non-backtracking BFS, avalanche spoil mounds, stuck recovery, and offscreen terrain caching.");
+        }
+        window.addEventListener("error", (e) => {
+            this.logError("GlobalWindow", "HIGH", "RuntimeError", e.message, e.error ? e.error.stack : "");
+        });
+    }
+
+    logError(moduleName, severity, errType, message, stack = "") {
+        const entry = {
+            timestamp: new Date().toISOString(),
+            module: moduleName,
+            severity,
+            errType,
+            message: String(message).replace(/,/g, ";"),
+            stack: String(stack).replace(/[\n\r,]/g, " | "),
+            status: "Open"
+        };
+        this.errorLog.push(entry);
+        localStorage.setItem("bat_ant_errors_v231", JSON.stringify(this.errorLog.slice(-200)));
+        this._sendToWebhook("Error_Log", entry);
+    }
+
+    logChange(version, filePath, moduleName, summary, notes = "") {
+        const entry = {
+            timestamp: new Date().toISOString(),
+            version,
+            filePath,
+            module: moduleName,
+            summary: String(summary).replace(/,/g, ";"),
+            notes: String(notes).replace(/,/g, ";")
+        };
+        this.changeLog.push(entry);
+        localStorage.setItem("bat_ant_changes_v231", JSON.stringify(this.changeLog.slice(-100)));
+        this._sendToWebhook("Change_Log", entry);
+    }
+
+    _sendToWebhook(tab, payload) {
+        if (!this.webhookUrl) return;
+        fetch(this.webhookUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ tab, payload })
+        }).catch(() => {});
+    }
+
+    exportCSV() {
+        let csv = "TAB,TIMESTAMP,COL2,COL3,COL4,COL5,COL6\n";
+        this.errorLog.forEach(e => {
+            csv += `Error_Log,${e.timestamp},${e.module},${e.severity},${e.errType},${e.message},${e.status}\n`;
+        });
+        this.changeLog.forEach(c => {
+            csv += `Change_Log,${c.timestamp},${c.version},${c.filePath},${c.module},${c.summary},${c.notes}\n`;
+        });
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ant_colony_v231_logs_${Date.now()}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+}
+
+/**
+ * MODULE 2: Procedural Web Audio Synthesizer
+ */
+class SoundEngine {
+    constructor() {
+        this.enabled = true;
+        this.ctx = null;
+        this.lastDigTime = 0;
+    }
+
+    unlock() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+    }
+
+    playDig() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastDigTime < 0.14) return;
+        this.lastDigTime = now;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(140 + Math.random() * 80, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.04);
+        gain.gain.setValueAtTime(0.035, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+    }
+
+    playClick(freq = 320) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+    }
+}
+
+/**
+ * MODULE 3: Species Configurations
+ */
+const SPECIES_CONFIG = {
+    harvester: {
+        name: "Harvester", foodLabel: "Seeds",
+        workerColor: "#d97b38", soldierColor: "#a84418", queenColor: "#ffbe55", foodColor: "#f2d04e",
+        speed: 0.24, digChance: 0.28, broodCost: 4, soldierRatio: 0.20, diggerRatio: 0.40, usesFungus: false
+    },
+    leafcutter: {
+        name: "Leafcutter", foodLabel: "Fungus",
+        workerColor: "#b85d3b", soldierColor: "#7a2c14", queenColor: "#e69c5c", foodColor: "#5ee862",
+        speed: 0.22, digChance: 0.24, broodCost: 5, soldierRatio: 0.24, diggerRatio: 0.36, usesFungus: true
+    },
+    fire: {
+        name: "Fire Ant", foodLabel: "Food",
+        workerColor: "#e84338", soldierColor: "#9e1108", queenColor: "#ff8866", foodColor: "#f7c954",
+        speed: 0.30, digChance: 0.36, broodCost: 3, soldierRatio: 0.34, diggerRatio: 0.32, usesFungus: false
+    }
+};
+
+/**
+ * MODULE 4: Soil World, Offscreen Terrain Cache, Avalanche Spoil Mounds & Instant-Update BFS
+ */
+class SoilWorld {
+    constructor(width, height, cellSize = 6) {
+        this.cellSize = cellSize;
+        this.cols = Math.max(30, Math.floor(width / cellSize));
+        this.rows = Math.max(40, Math.floor(height / cellSize));
+        this.surfaceRow = Math.floor(this.rows * 0.24);
+        this.nestCol = Math.floor(this.cols / 2);
+        this.queenCol = this.nestCol;
+        this.queenRow = Math.min(this.rows - 12, this.surfaceRow + 20);
+        this.granaryCol = Math.min(this.cols - 8, this.nestCol + 11);
+        this.granaryRow = Math.max(this.surfaceRow + 10, this.queenRow - 4);
+        this.refuseCol = Math.max(4, this.nestCol - 22);
+
+        const total = this.cols * this.rows;
+        this.cells = new Uint8Array(total);
+        this.water = new Uint8Array(total);
+        this.distToQueen = new Uint16Array(total);
+        this.distToGranary = new Uint16Array(total);
+        this.distToSurface = new Uint16Array(total);
+        this.digNudge = null;
+        this.navDirty = true;
+        this.terrainDirty = true;
+
+        // Offscreen canvas caches static soil/rock/spoil tiles (cuts ~15,000 draws/frame to 1!)
+        this.terrainCanvas = document.createElement("canvas");
+        this.terrainCanvas.width = this.cols * cellSize;
+        this.terrainCanvas.height = this.rows * cellSize;
+        this.terrainCtx = this.terrainCanvas.getContext("2d");
+
+        this._generateTerrain();
+    }
+
+    idx(c, r) { return r * this.cols + c; }
+    inBounds(c, r) { return c >= 1 && c < this.cols - 1 && r >= 1 && r < this.rows - 1; }
+
+    _carveEllipse(cx, cy, rx, ry) {
+        for (let dr = -ry; dr <= ry; dr++) {
+            for (let dc = -rx; dc <= rx; dc++) {
+                if ((dc * dc) / (rx * rx) + (dr * dr) / (ry * ry) <= 1) {
+                    const nc = cx + dc, nr = cy + dr;
+                    if (this.inBounds(nc, nr) && nr >= this.surfaceRow) {
+                        this.cells[this.idx(nc, nr)] = 0;
+                    }
+                }
+            }
+        }
+    }
+
+    _generateTerrain() {
+        for (let r = 0; r < this.rows; r++) {
+            for (let c = 0; c < this.cols; c++) {
+                const i = this.idx(c, r);
+                if (r < this.surfaceRow) this.cells[i] = 0;
+                else if (r < this.surfaceRow + 10) this.cells[i] = 1;
+                else if (r < this.surfaceRow + 36) this.cells[i] = 2;
+                else this.cells[i] = 3;
+            }
+        }
+        // Scatter rocks avoiding Royal Chamber, Granary, and main entrance shaft
+        for (let k = 0; k < 14; k++) {
+            const rc = 4 + Math.floor(Math.random() * (this.cols - 8));
+            const rr = this.surfaceRow + 8 + Math.floor(Math.random() * (this.rows - this.surfaceRow - 14));
+            if (Math.hypot(rc - this.queenCol, rr - this.queenRow) < 12) continue;
+            if (Math.hypot(rc - this.granaryCol, rr - this.granaryRow) < 8) continue;
+            if (Math.abs(rc - this.nestCol) < 4) continue;
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (this.inBounds(rc + dc, rr + dr) && Math.random() < 0.75) {
+                        this.cells[this.idx(rc + dc, rr + dr)] = 4;
+                    }
+                }
+            }
+        }
+        // Wide 2-cell starter entrance shaft (prevents traffic jams)
+        for (let r = this.surfaceRow; r <= this.queenRow; r++) {
+            this.cells[this.idx(this.nestCol, r)] = 0;
+            this.cells[this.idx(this.nestCol + 1, r)] = 0;
+        }
+        // Royal Chamber
+        this._carveEllipse(this.queenCol, this.queenRow, 6, 3);
+        // Granary Chamber + wide connecting tunnel
+        this._carveEllipse(this.granaryCol, this.granaryRow, 4, 2);
+        const startC = Math.min(this.nestCol, this.granaryCol);
+        const endC = Math.max(this.nestCol, this.granaryCol);
+        for (let c = startC; c <= endC; c++) {
+            const t = (c - startC) / Math.max(1, endC - startC);
+            const r = Math.round(this.granaryRow + (1 - t) * 2);
+            if (this.inBounds(c, r)) {
+                this.cells[this.idx(c, r)] = 0;
+                this.cells[this.idx(c, r + 1)] = 0;
+            }
+        }
+        this.navDirty = true;
+        this.terrainDirty = true;
+    }
+
+    /** Re-renders only the static dirt/rock/spoil layer onto the offscreen cache when terrain changes. */
+    rebuildTerrainCache() {
+        this.terrainDirty = false;
+        const ctx = this.terrainCtx;
+        const cs = this.cellSize;
+        ctx.clearRect(0, 0, this.terrainCanvas.width, this.terrainCanvas.height);
+
+        const colors = [null, "#5c422a", "#4a3320", "#382518", "#6d7175", "#7a5b3c"];
+        for (let r = 0; r < this.rows; r++) {
+            const py = r * cs;
+            const rowOff = r * this.cols;
+            for (let c = 0; c < this.cols; c++) {
+                const val = this.cells[rowOff + c];
+                if (val !== 0) {
+                    ctx.fillStyle = colors[val];
+                    ctx.fillRect(c * cs, py, cs, cs);
+                }
+            }
+        }
+        // Crisp grass line along original surface
+        ctx.fillStyle = "#3f6e38";
+        ctx.fillRect(0, this.surfaceRow * cs - 2, this.terrainCanvas.width, 3);
+    }
+
+    isWalkable(c, r) {
+        if (!this.inBounds(c, r)) return false;
+        if (this.cells[this.idx(c, r)] !== 0) return false;
+        if (r >= this.surfaceRow) return true;
+        return this.cells[this.idx(c, r + 1)] !== 0 ||
+               (c > 1 && this.cells[this.idx(c - 1, r + 1)] !== 0) ||
+               (c < this.cols - 2 && this.cells[this.idx(c + 1, r + 1)] !== 0);
+    }
+
+    getSurfaceYCol(c) {
+        const col = Math.max(1, Math.min(this.cols - 2, c));
+        for (let r = 1; r < this.rows - 1; r++) {
+            if (this.cells[this.idx(col, r)] !== 0) return r - 1;
+        }
+        return this.surfaceRow - 1;
+    }
+
+    /**
+     * Sandpile avalanche physics for spoil mounds:
+     * Dirt rolls down steep slopes so mounds stay gentle/walkable and NEVER block the nest entrance.
+     */
+    dropSpoilDirt(c) {
+        let col = Math.max(3, Math.min(this.cols - 4, c));
+        // Never allow spoil dirt directly on top of the nest entrance shaft
+        if (col >= this.nestCol - 1 && col <= this.nestCol + 2) {
+            col = col <= this.nestCol ? this.nestCol - 2 : this.nestCol + 3;
+        }
+        // Roll down steep cliffs (keeps slope <= 1 cell per column)
+        for (let step = 0; step < 6; step++) {
+            const hCurr = this.getSurfaceYCol(col);
+            const hLeft = col > 3 ? this.getSurfaceYCol(col - 1) : hCurr;
+            const hRight = col < this.cols - 4 ? this.getSurfaceYCol(col + 1) : hCurr;
+            if (hLeft > hCurr + 1 && (col - 1 < this.nestCol - 1 || col - 1 > this.nestCol + 2)) {
+                col--;
+            } else if (hRight > hCurr + 1 && (col + 1 < this.nestCol - 1 || col + 1 > this.nestCol + 2)) {
+                col++;
+            } else {
+                break;
+            }
+        }
+        const topAirRow = this.getSurfaceYCol(col);
+        if (topAirRow > 5) {
+            this.cells[this.idx(col, topAirRow)] = 5;
+            this.navDirty = true;
+            this.terrainDirty = true;
+        }
+    }
+
+    digCell(c, r) {
+        if (!this.inBounds(c, r) || r <= this.surfaceRow + 1) return false;
+        const val = this.cells[this.idx(c, r)];
+        if (val === 1 || val === 2 || val === 3) {
+            const idx = this.idx(c, r);
+            this.cells[idx] = 0;
+            // Instant local BFS seed so the digger immediately knows the way home without waiting!
+            this._seedLocalDist(c, r, this.distToQueen);
+            this._seedLocalDist(c, r, this.distToGranary);
+            this._seedLocalDist(c, r, this.distToSurface);
+            this.navDirty = true;
+            this.terrainDirty = true;
+            return true;
+        }
+        return false;
+    }
+
+    _seedLocalDist(c, r, field) {
+        let minVal = 65535;
+        for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+                if (dc === 0 && dr === 0) continue;
+                const nc = c + dc, nr = r + dr;
+                if (this.inBounds(nc, nr)) {
+                    const v = field[this.idx(nc, nr)];
+                    if (v < minVal) minVal = v;
+                }
+            }
+        }
+        if (minVal < 65534) field[this.idx(c, r)] = minVal + 1;
+    }
+
+    checkQueenEvacuation() {
+        let waterNearQueen = 0;
+        for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -3; dc <= 3; dc++) {
+                const nc = this.queenCol + dc, nr = this.queenRow + dr;
+                if (this.inBounds(nc, nr) && this.water[this.idx(nc, nr)] > 0) waterNearQueen++;
+            }
+        }
+        if (waterNearQueen < 3) return false;
+
+        let best = null, bestScore = -9999;
+        for (let r = this.surfaceRow + 8; r < this.rows - 6; r += 2) {
+            for (let c = 6; c < this.cols - 6; c += 2) {
+                const idx = this.idx(c, r);
+                if (this.cells[idx] === 0 && this.water[idx] === 0) {
+                    if (Math.hypot(c - this.queenCol, r - this.queenRow) < 6) continue;
+                    const score = r * 1.5 - Math.abs(c - this.nestCol) * 0.4;
+                    if (score > bestScore) { bestScore = score; best = { c, r }; }
+                }
+            }
+        }
+        if (best) {
+            this.queenCol = best.c;
+            this.queenRow = best.r;
+            this._carveEllipse(this.queenCol, this.queenRow, 5, 3);
+            this.navDirty = true;
+            this.terrainDirty = true;
+            return true;
+        }
+        return false;
+    }
+
+    stepWater(isRaining) {
+        if (isRaining) {
+            for (let c = 2; c < this.cols - 2; c++) {
+                if (this.cells[this.idx(c, this.surfaceRow)] === 0 && Math.random() < 0.16) {
+                    this.water[this.idx(c, this.surfaceRow)] = Math.min(5, this.water[this.idx(c, this.surfaceRow)] + 2);
+                }
+            }
+        }
+        const maxFloodRow = Math.min(this.rows - 5, this.surfaceRow + 24);
+        for (let r = maxFloodRow; r >= this.surfaceRow; r--) {
+            for (let c = 2; c < this.cols - 2; c++) {
+                const i = this.idx(c, r);
+                const w = this.water[i];
+                if (w === 0) continue;
+                if (!isRaining && Math.random() < 0.04) { this.water[i] = w - 1; continue; }
+                const below = this.idx(c, r + 1);
+                if (r + 1 <= maxFloodRow && this.cells[below] === 0 && this.water[below] < 5) {
+                    this.water[below]++; this.water[i]--;
+                } else {
+                    const dir = Math.random() < 0.5 ? -1 : 1;
+                    const side = this.idx(c + dir, r);
+                    if (this.cells[side] === 0 && this.water[side] < w) {
+                        this.water[side]++; this.water[i]--;
+                    }
+                }
+            }
+        }
+    }
+
+    rebuildNavigation() {
+        this.navDirty = false;
+        // Guarantee entrance stays open so BFS always connects underground to surface
+        this.cells[this.idx(this.nestCol, this.surfaceRow)] = 0;
+        this.cells[this.idx(this.nestCol + 1, this.surfaceRow)] = 0;
+        this._bfs(this.queenCol, this.queenRow, this.distToQueen);
+        this._bfs(this.granaryCol, this.granaryRow, this.distToGranary);
+        this._bfs(this.nestCol, this.surfaceRow - 1, this.distToSurface);
+    }
+
+    _bfs(startC, startR, distArray) {
+        distArray.fill(65535);
+        const queue = new Int32Array(this.cols * this.rows);
+        let head = 0, tail = 0;
+        const startIdx = this.idx(startC, startR);
+        distArray[startIdx] = 0;
+        queue[tail++] = startIdx;
+
+        // 4 cardinal directions first, then 4 diagonals (cleaner tunnel routing)
+        const dirs = [-1,0, 1,0, 0,-1, 0,1, -1,-1, 1,-1, -1,1, 1,1];
+        while (head < tail) {
+            const curr = queue[head++];
+            const cr = Math.floor(curr / this.cols);
+            const cc = curr - cr * this.cols;
+            const nextDist = distArray[curr] + 1;
+
+            for (let d = 0; d < 16; d += 2) {
+                const nc = cc + dirs[d], nr = cr + dirs[d + 1];
+                if (!this.inBounds(nc, nr)) continue;
+                const nIdx = this.idx(nc, nr);
+                if (distArray[nIdx] === 65535 && this.isWalkable(nc, nr)) {
+                    distArray[nIdx] = nextDist;
+                    queue[tail++] = nIdx;
+                }
+            }
+        }
+    }
+}
+
+/**
+ * MODULE 5: Smooth-Moving Autonomous Ant Agent (Anti-Jitter & Stuck Recovery)
+ */
+class Ant {
+    constructor(col, row, caste) {
+        this.c = col;
+        this.r = row;
+        this.prevC = col;
+        this.prevR = row;
+        this.lastC = col;
+        this.lastR = row;
+        this.caste = caste;
+        this.carrying = null;
+        this.dirX = Math.random() < 0.5 ? -1 : 1;
+        this.digDirC = this.dirX;
+        this.digDirR = 1;
+        this.angle = 0;
+        this.targetAngle = 0;
+        this.moveProgress = Math.random(); // 0..1 smooth interpolation between (prevC,prevR) and (c,r)
+        this.legPhase = Math.random() * Math.PI * 2;
+        this.stuckTicks = 0;
+    }
+
+    /** Returns smoothly interpolated world pixel coordinates for jitter-free rendering. */
+    getRenderPos(cs) {
+        const t = Math.min(1, Math.max(0, this.moveProgress));
+        const ic = this.prevC + (this.c - this.prevC) * t;
+        const ir = this.prevR + (this.r - this.prevR) * t;
+        return { x: ic * cs + cs * 0.5, y: ir * cs + cs * 0.5 };
+    }
+
+    step(sim) {
+        const world = sim.world;
+        const sp = sim.species;
+        const speedMult = sim.realismMode ? 0.45 : 1.0;
+        const stepSpeed = sp.speed * speedMult * (this.caste === "soldier" ? 1.15 : 1.0);
+
+        this.moveProgress += stepSpeed;
+        this.legPhase += stepSpeed * 2.6;
+        this.angle = lerpAngle(this.angle, this.targetAngle, 0.28);
+
+        if (this.moveProgress < 1.0) return;
+        this.moveProgress -= 1.0;
+
+        const oldC = this.c, oldR = this.r;
+        this.prevC = oldC;
+        this.prevR = oldR;
+
+        // If somehow embedded inside solid soil (e.g. from spoil drop), pop onto nearest open air/surface
+        if (world.cells[world.idx(this.c, this.r)] !== 0) {
+            this.r = world.getSurfaceYCol(this.c);
+            this.prevC = this.c; this.prevR = this.r;
+            return;
+        }
+
+        // Flood avoidance
+        if (world.water[world.idx(this.c, this.r)] > 0) {
+            this._moveAlongField(world, world.distToQueen);
+            this._finalizeStep(oldC, oldR, world);
+            return;
+        }
+
+        // Refuse hauling
+        if (this.carrying === "waste") {
+            if (this.r > world.surfaceRow) {
+                this._moveAlongField(world, world.distToSurface);
+            } else {
+                const stepC = world.refuseCol > this.c ? 1 : (world.refuseCol < this.c ? -1 : 0);
+                if (Math.abs(this.c - world.refuseCol) <= 2) {
+                    this.carrying = null;
+                    sim.refusePileCount = Math.min(45, sim.refusePileCount + 1);
+                } else {
+                    this._tryStepSurface(world, stepC);
+                }
+            }
+            this._finalizeStep(oldC, oldR, world);
+            return;
+        }
+
+        // 1. SOLDIER
+        if (this.caste === "soldier") {
+            if (sim.raiders.length > 0) {
+                const target = sim.raiders[0];
+                if (this.r > world.surfaceRow) {
+                    this._moveAlongField(world, world.distToSurface);
+                } else {
+                    const stepC = target.c > this.c ? 1 : (target.c < this.c ? -1 : 0);
+                    this._tryStepSurface(world, stepC);
+                    if (Math.abs(this.c - target.c) <= 2) {
+                        target.hp -= 2;
+                        if (Math.random() < 0.15) sim.sound.playClick(220);
+                    }
+                }
+            } else if (this.r > world.surfaceRow + 4) {
+                this._moveAlongField(world, world.distToSurface);
+            } else if (this.r <= world.surfaceRow) {
+                if (Math.abs(this.c - world.nestCol) > 18 || Math.random() < 0.05) this.dirX *= -1;
+                this._tryStepSurface(world, this.dirX);
+            } else {
+                this._moveAlongField(world, world.distToSurface);
+            }
+            this._finalizeStep(oldC, oldR, world);
+            return;
+        }
+
+        // 2. DIGGER (uses persistent heading momentum so tunnels flow smoothly instead of jittering)
+        if (this.caste === "digger") {
+            if (this.carrying === "dirt") {
+                if (this.r > world.surfaceRow) {
+                    this._moveAlongField(world, world.distToSurface);
+                } else {
+                    const dist = Math.abs(this.c - world.nestCol);
+                    if (dist >= 4 && (Math.random() < 0.22 || dist > 15)) {
+                        world.dropSpoilDirt(this.c);
+                        this.carrying = null;
+                    } else {
+                        this._tryStepSurface(world, this.dirX);
+                    }
+                }
+                this._finalizeStep(oldC, oldR, world);
+                return;
+            }
+
+            if (this.r < world.surfaceRow + 5) {
+                this._moveAlongField(world, world.distToQueen);
+                this._finalizeStep(oldC, oldR, world);
+                return;
+            }
+
+            // Gently steer dig heading toward player's Dig Nudge or organic downward branches
+            if (world.digNudge && Math.random() < 0.65) {
+                this.digDirC = Math.sign(world.digNudge.col - this.c);
+                this.digDirR = Math.sign(world.digNudge.row - this.r);
+            } else if (Math.random() < 0.18) {
+                this.digDirC = Math.floor(Math.random() * 3) - 1;
+                this.digDirR = Math.random() < 0.60 ? 1 : (Math.random() < 0.6 ? 0 : -1);
+            }
+            if (this.digDirC === 0 && this.digDirR === 0) this.digDirR = 1;
+
+            const nc = this.c + this.digDirC, nr = this.r + this.digDirR;
+            if (world.isWalkable(nc, nr) && nr >= world.surfaceRow) {
+                this.c = nc; this.r = nr;
+            } else if (Math.random() < sp.digChance && world.digCell(nc, nr)) {
+                this.c = nc; this.r = nr;
+                this.carrying = "dirt";
+                this.dirX = Math.random() < 0.5 ? -1 : 1;
+                sim.stats.soilDug++;
+                sim.sound.playDig();
+            } else {
+                this._wanderUnderground(world);
+            }
+            this._finalizeStep(oldC, oldR, world);
+            return;
+        }
+
+        // 3. FORAGER
+        if (this.carrying === "food") {
+            const useGranary = !sim.species.usesFungus;
+            const targetField = useGranary ? world.distToGranary : world.distToQueen;
+            const targetC = useGranary ? world.granaryCol : world.queenCol;
+            const targetR = useGranary ? world.granaryRow : world.queenRow;
+
+            this._moveAlongField(world, targetField);
+            if (Math.hypot(this.c - targetC, this.r - targetR) <= 4) {
+                this.carrying = null;
+                sim.deliverFood();
+                if (sim.pendingWaste > 0) {
+                    sim.pendingWaste--;
+                    this.carrying = "waste";
+                }
+            }
+        } else {
+            if (sim.isRaining && this.r > world.surfaceRow + 2) {
+                this._wanderUnderground(world);
+            } else if (this.r > world.surfaceRow) {
+                this._moveAlongField(world, world.distToSurface);
+            } else {
+                if (sim.tryPickupFood(this.c, this.r)) {
+                    this.carrying = "food";
+                    this._finalizeStep(oldC, oldR, world);
+                    return;
+                }
+                if (Math.random() < 0.025 || this.c <= 3 || this.c >= world.cols - 4) this.dirX *= -1;
+                this._tryStepSurface(world, this.dirX);
+            }
+        }
+        this._finalizeStep(oldC, oldR, world);
+    }
+
+    _finalizeStep(oldC, oldR, world) {
+        const dc = this.c - oldC, dr = this.r - oldR;
+        if (dc !== 0 || dr !== 0) {
+            this.targetAngle = Math.atan2(dr, dc);
+            // Detect 2-cell back-and-forth oscillation
+            if (this.c === this.lastC && this.r === this.lastR) {
+                this.stuckTicks += 2;
+            } else {
+                this.stuckTicks = Math.max(0, this.stuckTicks - 1);
+            }
+            this.lastC = oldC;
+            this.lastR = oldR;
+        } else {
+            this.stuckTicks += 2;
+        }
+
+        // Anti-stuck recovery: if stuck/oscillating in a tight pocket, break free cleanly
+        if (this.stuckTicks >= 12) {
+            this.stuckTicks = 0;
+            this.dirX *= -1;
+            if (this.r <= world.surfaceRow) {
+                // Step smoothly toward nest entrance on surface
+                const step = world.nestCol > this.c ? 1 : -1;
+                this._tryStepSurface(world, step);
+            } else {
+                // Step to any valid open neighbor (or dig out if digger)
+                const moved = this._wanderUnderground(world, true);
+                if (!moved && this.caste === "digger") {
+                    world.digCell(this.c, Math.max(world.surfaceRow + 2, this.r - 1));
+                }
+            }
+        }
+    }
+
+    _tryStepSurface(world, stepC) {
+        const nc = this.c + stepC;
+        if (nc < 2 || nc > world.cols - 3) { this.dirX *= -1; return; }
+        const sr = world.getSurfaceYCol(nc);
+        if (Math.abs(sr - this.r) <= 4) {
+            this.c = nc;
+            this.r = sr;
+        } else {
+            this.dirX *= -1;
+        }
+    }
+
+    _wanderUnderground(world, ignoreBacktrack = false) {
+        const dirs = [[-1,0],[1,0],[0,1],[0,-1],[-1,1],[1,1],[-1,-1],[1,-1]];
+        const valid = [];
+        for (let i = 0; i < dirs.length; i++) {
+            const nc = this.c + dirs[i][0], nr = this.r + dirs[i][1];
+            if (world.isWalkable(nc, nr) && nr >= world.surfaceRow) {
+                if (!ignoreBacktrack && nc === this.lastC && nr === this.lastR) continue;
+                valid.push([nc, nr]);
+            }
+        }
+        if (valid.length === 0) {
+            // Fallback: allow backtracking if in a true dead-end
+            for (let i = 0; i < dirs.length; i++) {
+                const nc = this.c + dirs[i][0], nr = this.r + dirs[i][1];
+                if (world.isWalkable(nc, nr) && nr >= world.surfaceRow) valid.push([nc, nr]);
+            }
+        }
+        if (valid.length > 0) {
+            const pick = valid[Math.floor(Math.random() * valid.length)];
+            this.c = pick[0];
+            this.r = pick[1];
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Anti-jitter BFS gradient follower:
+     * Strictly prefers cells with a LOWER distance value (never oscillates on ties or unreachable 65535 cells).
+     */
+    _moveAlongField(world, field) {
+        const currVal = field[world.idx(this.c, this.r)];
+        if (currVal === 65535) {
+            // Unreachable cell: wander smoothly toward open tunnel until BFS reconnects
+            this._wanderUnderground(world);
+            return;
+        }
+
+        let bestC = this.c, bestR = this.r;
+        let bestVal = currVal;
+        const dirs = [-1,0, 1,0, 0,-1, 0,1, -1,-1, 1,-1, -1,1, 1,1];
+        const ties = [];
+
+        for (let d = 0; d < 16; d += 2) {
+            const nc = this.c + dirs[d], nr = this.r + dirs[d + 1];
+            if (!world.inBounds(nc, nr)) continue;
+            const val = field[world.idx(nc, nr)];
+            if (val < bestVal) {
+                bestVal = val;
+                ties.length = 0;
+                ties.push([nc, nr]);
+            } else if (val === bestVal && val < currVal) {
+                ties.push([nc, nr]);
+            }
+        }
+
+        if (ties.length > 0) {
+            // Prefer not backtracking to lastC/lastR when multiple equally short paths exist
+            const nonBack = ties.filter(p => !(p[0] === this.lastC && p[1] === this.lastR));
+            const pool = nonBack.length > 0 ? nonBack : ties;
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            bestC = pick[0];
+            bestR = pick[1];
+        }
+
+        this.c = bestC;
+        this.r = bestR;
+    }
+}
+
+/**
+ * MODULE 6: Main Game Controller, Offscreen Renderer, Camera & Auto-Save
+ */
+class AntFarmGame {
+    constructor(canvas, logger, sound) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d", { alpha: false });
+        this.logger = logger;
+        this.sound = sound;
+        this.activeTool = "food";
+        this.realismMode = false;
+        this.isRaining = false;
+        this.timeOfDay = 0.28;
+        this.maxAnts = 220;
+        this.tick = 0;
+        this.raindrops = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random() }));
+
+        this.stats = { days: 1, soilDug: 0, foodHarvested: 0, raidersDefeated: 0 };
+        this.pendingWaste = 0;
+        this.refusePileCount = 2;
+
+        this.cam = { scale: 1.0, offsetX: 0, offsetY: 0 };
+        this.pointers = new Map();
+        this.lastPinchDist = 0;
+        this.lastPinchMid = null;
+        this.wasGesture = false;
+
+        this._resize();
+        this._bindUI();
+
+        if (!this.loadColony()) {
+            this.resetColony("harvester");
+            document.getElementById("species-modal").classList.remove("hidden");
+        } else {
+            showToast("Colony restored (v2.3.1 smooth pathfinding)!");
+        }
+
+        setInterval(() => this.saveColony(false), 15000);
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") this.saveColony(false);
+        });
+        window.addEventListener("pagehide", () => this.saveColony(false));
+        window.addEventListener("resize", () => this._resize());
+    }
+
+    _resize() {
+        const wrap = this.canvas.parentElement;
+        if (!wrap) return;
+        this.canvas.width = wrap.clientWidth;
+        this.canvas.height = wrap.clientHeight;
+        this._clampCamera();
+    }
+
+    _clampCamera() {
+        this.cam.scale = Math.max(1.0, Math.min(3.5, this.cam.scale));
+        const maxPanX = this.canvas.width * (this.cam.scale - 1);
+        const maxPanY = this.canvas.height * (this.cam.scale - 1);
+        this.cam.offsetX = Math.min(0, Math.max(-maxPanX, this.cam.offsetX));
+        this.cam.offsetY = Math.min(0, Math.max(-maxPanY, this.cam.offsetY));
+
+        const resetBtn = document.getElementById("zoom-reset");
+        if (resetBtn) {
+            if (this.cam.scale > 1.05) {
+                resetBtn.style.display = "block";
+                resetBtn.textContent = `Reset Zoom (${this.cam.scale.toFixed(1)}x)`;
+            } else {
+                resetBtn.style.display = "none";
+            }
+        }
+    }
+
+    screenToWorld(clientX, clientY) {
+        const rect = this.canvas.getBoundingClientRect();
+        return {
+            x: (clientX - rect.left - this.cam.offsetX) / this.cam.scale,
+            y: (clientY - rect.top - this.cam.offsetY) / this.cam.scale
+        };
+    }
+
+    saveColony(notify = false) {
+        try {
+            const payload = {
+                v: "2.3.1",
+                speciesKey: this.speciesKey,
+                realismMode: this.realismMode,
+                timeOfDay: this.timeOfDay,
+                foodStored: this.foodStored,
+                brood: this.brood,
+                fungusSize: this.fungusSize,
+                pendingWaste: this.pendingWaste,
+                refusePileCount: this.refusePileCount,
+                stats: this.stats,
+                cols: this.world.cols,
+                rows: this.world.rows,
+                surfaceRow: this.world.surfaceRow,
+                nestCol: this.world.nestCol,
+                queenCol: this.world.queenCol,
+                queenRow: this.world.queenRow,
+                granaryCol: this.world.granaryCol,
+                granaryRow: this.world.granaryRow,
+                refuseCol: this.world.refuseCol,
+                cells: Array.from(this.world.cells),
+                foods: this.foods,
+                ants: this.ants.map(a => [a.c, a.r, a.caste, a.carrying])
+            };
+            localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+            if (notify) showToast("Colony saved!");
+        } catch (err) {
+            this.logger.logError("saveColony", "MEDIUM", "StorageError", err.message, err.stack);
+        }
+    }
+
+    loadColony() {
+        try {
+            let raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) {
+                for (const key of LEGACY_SAVE_KEYS) {
+                    raw = localStorage.getItem(key);
+                    if (raw) break;
+                }
+            }
+            if (!raw) return false;
+            const d = JSON.parse(raw);
+            if (!d || !d.cells || !SPECIES_CONFIG[d.speciesKey]) return false;
+
+            this.speciesKey = d.speciesKey;
+            this.species = SPECIES_CONFIG[this.speciesKey];
+            this.realismMode = !!d.realismMode;
+            this.timeOfDay = d.timeOfDay ?? 0.28;
+            this.foodStored = d.foodStored ?? 6;
+            this.brood = d.brood ?? 4;
+            this.fungusSize = d.fungusSize ?? 0;
+            this.pendingWaste = d.pendingWaste ?? 0;
+            this.refusePileCount = d.refusePileCount ?? 2;
+            this.stats = d.stats || { days: 1, soilDug: 0, foodHarvested: 0, raidersDefeated: 0 };
+
+            this.world = new SoilWorld(this.canvas.width, this.canvas.height, 6);
+            if (d.cols === this.world.cols && d.rows === this.world.rows && d.cells.length === this.world.cells.length) {
+                this.world.cells = Uint8Array.from(d.cells);
+                this.world.surfaceRow = d.surfaceRow;
+                this.world.nestCol = d.nestCol;
+                this.world.queenCol = d.queenCol ?? d.nestCol;
+                this.world.queenRow = d.queenRow;
+                if (d.granaryCol) this.world.granaryCol = d.granaryCol;
+                if (d.granaryRow) this.world.granaryRow = d.granaryRow;
+                if (d.refuseCol) this.world.refuseCol = d.refuseCol;
+            }
+            this.world.terrainDirty = true;
+            this.world.rebuildNavigation();
+
+            this.foods = Array.isArray(d.foods) ? d.foods : [];
+            this.raiders = [];
+            this.ants = (d.ants || []).map(arr => {
+                const a = new Ant(
+                    Math.min(this.world.cols - 2, Math.max(1, arr[0])),
+                    Math.min(this.world.rows - 2, Math.max(1, arr[1])),
+                    arr[2] || "forager"
+                );
+                a.carrying = arr[3] || null;
+                return a;
+            });
+
+            document.getElementById("btn-species").textContent = this.species.name;
+            document.getElementById("btn-mode").textContent = this.realismMode ? "Realism" : "Arcade";
+            document.getElementById("hud-food-label").innerHTML =
+                `${this.species.foodLabel}:<span id="hud-food">${this.foodStored}</span>`;
+            return true;
+        } catch (err) {
+            this.logger.logError("loadColony", "MEDIUM", "LoadError", err.message, err.stack);
+            return false;
+        }
+    }
+
+    resetColony(speciesKey) {
+        try {
+            this.speciesKey = speciesKey;
+            this.species = SPECIES_CONFIG[speciesKey];
+            this.world = new SoilWorld(this.canvas.width, this.canvas.height, 6);
+            this.world.rebuildNavigation();
+            this.world.rebuildTerrainCache();
+
+            this.ants = [];
+            this.foods = [];
+            this.raiders = [];
+            this.foodStored = 6;
+            this.brood = 4;
+            this.fungusSize = this.species.usesFungus ? 10 : 0;
+            this.pendingWaste = 1;
+            this.refusePileCount = 2;
+            this.stats = { days: 1, soilDug: 0, foodHarvested: 0, raidersDefeated: 0 };
+
+            for (let i = 0; i < 36; i++) this._spawnAntByRatio();
+            this.dropFood(Math.floor(this.world.cols * 0.2), 20);
+            this.dropFood(Math.floor(this.world.cols * 0.8), 20);
+
+            document.getElementById("btn-species").textContent = this.species.name;
+            document.getElementById("hud-food-label").innerHTML =
+                `${this.species.foodLabel}:<span id="hud-food">${this.foodStored}</span>`;
+            this.saveColony(false);
+        } catch (err) {
+            this.logger.logError("resetColony", "HIGH", "InitError", err.message, err.stack);
+        }
+    }
+
+    _spawnAntByRatio() {
+        if (this.ants.length >= this.maxAnts) return;
+        const r = Math.random();
+        let caste = "forager";
+        if (r < this.species.soldierRatio) caste = "soldier";
+        else if (r < this.species.soldierRatio + this.species.diggerRatio) caste = "digger";
+
+        this.ants.push(new Ant(
+            this.world.queenCol + Math.floor(Math.random() * 5) - 2,
+            this.world.queenRow,
+            caste
+        ));
+    }
+
+    dropFood(col, units = 18) {
+        const c = Math.max(3, Math.min(this.world.cols - 4, col));
+        this.foods.push({ c, r: this.world.getSurfaceYCol(c), units });
+    }
+
+    tryPickupFood(c, r) {
+        for (let i = this.foods.length - 1; i >= 0; i--) {
+            const f = this.foods[i];
+            if (Math.abs(f.c - c) <= 2 && Math.abs(f.r - r) <= 3) {
+                f.units -= 1;
+                if (f.units <= 0) this.foods.splice(i, 1);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    deliverFood() {
+        this.foodStored += 1;
+        this.stats.foodHarvested++;
+        if (this.species.usesFungus) this.fungusSize = Math.min(40, this.fungusSize + 1);
+        if (this.foodStored >= this.species.broodCost) {
+            this.foodStored -= this.species.broodCost;
+            this.brood += 1;
+            if (Math.random() < 0.4) this.pendingWaste++;
+        }
+    }
+
+    spawnRaid(col) {
+        const baseC = Math.max(5, Math.min(this.world.cols - 6, col));
+        for (let i = 0; i < 4; i++) {
+            const c = Math.max(3, Math.min(this.world.cols - 4, baseC + i - 1));
+            this.raiders.push({
+                c, r: this.world.getSurfaceYCol(c), hp: 22,
+                dir: c < this.world.nestCol ? 1 : -1
+            });
+        }
+        this.sound.playClick(180);
+    }
+
+    _bindUI() {
+        this.canvas.addEventListener("pointerdown", (e) => {
+            this.sound.unlock();
+            this.canvas.setPointerCapture(e.pointerId);
+            this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (this.pointers.size === 1) {
+                this.wasGesture = false;
+            } else if (this.pointers.size === 2) {
+                this.wasGesture = true;
+                const pts = Array.from(this.pointers.values());
+                this.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                this.lastPinchMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+            }
+        });
+
+        this.canvas.addEventListener("pointermove", (e) => {
+            if (!this.pointers.has(e.pointerId)) return;
+            const prev = this.pointers.get(e.pointerId);
+            this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (this.pointers.size === 2) {
+                const pts = Array.from(this.pointers.values());
+                const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+
+                if (this.lastPinchDist > 0) {
+                    const rect = this.canvas.getBoundingClientRect();
+                    const oldScale = this.cam.scale;
+                    const newScale = Math.max(1.0, Math.min(3.5, oldScale * (dist / this.lastPinchDist)));
+                    const mx = mid.x - rect.left, my = mid.y - rect.top;
+                    this.cam.offsetX = mx - ((mx - this.cam.offsetX) / oldScale) * newScale + (mid.x - this.lastPinchMid.x);
+                    this.cam.offsetY = my - ((my - this.cam.offsetY) / oldScale) * newScale + (mid.y - this.lastPinchMid.y);
+                    this.cam.scale = newScale;
+                    this._clampCamera();
+                }
+                this.lastPinchDist = dist;
+                this.lastPinchMid = mid;
+            } else if (this.pointers.size === 1 && this.cam.scale > 1.05) {
+                const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+                if (Math.hypot(dx, dy) > 3) {
+                    this.wasGesture = true;
+                    this.cam.offsetX += dx;
+                    this.cam.offsetY += dy;
+                    this._clampCamera();
+                }
+            }
+        });
+
+        const endPointer = (e) => {
+            const wasSingleTap = this.pointers.size === 1 && !this.wasGesture;
+            this.pointers.delete(e.pointerId);
+            if (this.pointers.size < 2) { this.lastPinchDist = 0; this.lastPinchMid = null; }
+
+            if (wasSingleTap) {
+                try {
+                    const wp = this.screenToWorld(e.clientX, e.clientY);
+                    const col = Math.floor(wp.x / this.world.cellSize);
+                    const row = Math.floor(wp.y / this.world.cellSize);
+
+                    if (this.activeTool === "food") {
+                        this.dropFood(col, 20);
+                        this.sound.playClick(420);
+                    } else if (this.activeTool === "nudge") {
+                        if (row > this.world.surfaceRow + 2) {
+                            this.world.digNudge = { col, row, ttl: 260 };
+                            this.sound.playClick(300);
+                        }
+                    } else if (this.activeTool === "raid") {
+                        this.spawnRaid(col);
+                    }
+                } catch (err) {
+                    this.logger.logError("pointerup", "MEDIUM", "InputError", err.message, err.stack);
+                }
+            }
+        };
+        this.canvas.addEventListener("pointerup", endPointer);
+        this.canvas.addEventListener("pointercancel", endPointer);
+
+        this.canvas.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            const rect = this.canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+            const oldScale = this.cam.scale;
+            const newScale = Math.max(1.0, Math.min(3.5, oldScale * (e.deltaY < 0 ? 1.15 : 0.87)));
+            this.cam.offsetX = mx - ((mx - this.cam.offsetX) / oldScale) * newScale;
+            this.cam.offsetY = my - ((my - this.cam.offsetY) / oldScale) * newScale;
+            this.cam.scale = newScale;
+            this._clampCamera();
+        }, { passive: false });
+
+        document.getElementById("zoom-reset").addEventListener("click", () => {
+            this.cam = { scale: 1.0, offsetX: 0, offsetY: 0 };
+            this._clampCamera();
+        });
+
+        document.querySelectorAll(".btn[data-tool]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                this.sound.unlock();
+                document.querySelectorAll(".btn[data-tool]").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                this.activeTool = btn.dataset.tool;
+            });
+        });
+
+        const rainBtn = document.getElementById("btn-rain");
+        rainBtn.addEventListener("click", () => {
+            this.sound.unlock();
+            this.isRaining = !this.isRaining;
+            rainBtn.classList.toggle("rain-on", this.isRaining);
+        });
+
+        const modeBtn = document.getElementById("btn-mode");
+        modeBtn.addEventListener("click", () => {
+            this.realismMode = !this.realismMode;
+            modeBtn.textContent = this.realismMode ? "Realism" : "Arcade";
+        });
+
+        const audioBtn = document.getElementById("btn-audio");
+        audioBtn.addEventListener("click", () => {
+            this.sound.unlock();
+            this.sound.enabled = !this.sound.enabled;
+            audioBtn.textContent = this.sound.enabled ? "SFX" : "MUTE";
+        });
+
+        const helpModal = document.getElementById("help-modal");
+        document.getElementById("btn-help").addEventListener("click", () => helpModal.classList.remove("hidden"));
+        document.getElementById("btn-close-help").addEventListener("click", () => helpModal.classList.add("hidden"));
+
+        const speciesModal = document.getElementById("species-modal");
+        document.getElementById("btn-species").addEventListener("click", () => speciesModal.classList.remove("hidden"));
+        document.querySelectorAll(".species-card").forEach(card => {
+            card.addEventListener("click", () => {
+                this.sound.unlock();
+                this.resetColony(card.dataset.species);
+                speciesModal.classList.add("hidden");
+            });
+        });
+
+        const logsModal = document.getElementById("logs-modal");
+        document.getElementById("btn-logs").addEventListener("click", () => {
+            this.sound.unlock();
+            document.getElementById("st-days").textContent = this.stats.days;
+            document.getElementById("st-dug").textContent = this.stats.soilDug;
+            document.getElementById("st-food").textContent = this.stats.foodHarvested;
+            document.getElementById("st-raids").textContent = this.stats.raidersDefeated;
+            logsModal.classList.remove("hidden");
+        });
+        document.getElementById("btn-close-logs").addEventListener("click", () => logsModal.classList.add("hidden"));
+        document.getElementById("btn-save-now").addEventListener("click", () => {
+            this.saveColony(true);
+            logsModal.classList.add("hidden");
+        });
+        document.getElementById("btn-clear-save").addEventListener("click", () => {
+            localStorage.removeItem(SAVE_KEY);
+            LEGACY_SAVE_KEYS.forEach(k => localStorage.removeItem(k));
+            logsModal.classList.add("hidden");
+            speciesModal.classList.remove("hidden");
+            showToast("Save cleared. Pick a new species!");
+        });
+        document.getElementById("btn-test-ping").addEventListener("click", () => {
+            this.logger.logError("WebhookTest", "LOW", "TestPing", "Live Google Sheets sync verified from v2.3.1 PWA", "No stack");
+            logsModal.classList.add("hidden");
+            showToast("Test ping sent! Check Error_Log tab.");
+        });
+        document.getElementById("btn-export-csv").addEventListener("click", () => {
+            this.logger.exportCSV();
+            logsModal.classList.add("hidden");
+        });
+    }
+
+    update() {
+        this.tick++;
+        const prevTime = this.timeOfDay;
+        this.timeOfDay = (this.timeOfDay + (this.realismMode ? 0.00012 : 0.00035)) % 1.0;
+        if (this.timeOfDay < prevTime) this.stats.days++;
+
+        if (this.world.navDirty && this.tick % 8 === 0) this.world.rebuildNavigation();
+        if (this.tick % 4 === 0) this.world.stepWater(this.isRaining);
+
+        if (this.tick % 30 === 0 && this.world.checkQueenEvacuation()) {
+            showToast("Flood alert! Queen relocated to a dry chamber.");
+            this.sound.playClick(520);
+        }
+
+        if (this.world.digNudge) {
+            this.world.digNudge.ttl--;
+            if (this.world.digNudge.ttl <= 0) this.world.digNudge = null;
+        }
+
+        const hatchInterval = this.realismMode ? 180 : 90;
+        if (this.brood > 0 && this.tick % hatchInterval === 0 && this.ants.length < this.maxAnts) {
+            this.brood -= 1;
+            this._spawnAntByRatio();
+        }
+
+        for (let i = 0; i < this.ants.length; i++) this.ants[i].step(this);
+
+        for (let i = this.raiders.length - 1; i >= 0; i--) {
+            const r = this.raiders[i];
+            if (this.tick % (this.realismMode ? 14 : 7) === 0) {
+                r.c += r.dir;
+                if (Math.abs(r.c - this.world.nestCol) > 22 || r.c < 3 || r.c > this.world.cols - 4) r.dir *= -1;
+                r.r = this.world.getSurfaceYCol(r.c);
+            }
+            if (r.hp <= 0) {
+                this.dropFood(r.c, 10);
+                this.stats.raidersDefeated++;
+                this.pendingWaste++;
+                this.raiders.splice(i, 1);
+            }
+        }
+
+        if (this.tick % 15 === 0) {
+            document.getElementById("hud-ants").textContent = this.ants.length;
+            document.getElementById("hud-brood").textContent = this.brood;
+            const foodEl = document.getElementById("hud-food");
+            if (foodEl) foodEl.textContent = this.foodStored;
+        }
+    }
+
+    _getSkyColor() {
+        const daylight = Math.max(0, Math.sin(this.timeOfDay * Math.PI));
+        if (this.isRaining) {
+            return `rgb(${Math.floor(22 + daylight * 38)},${Math.floor(28 + daylight * 46)},${Math.floor(38 + daylight * 62)})`;
+        }
+        return `rgb(${Math.floor(14 + daylight * 62)},${Math.floor(20 + daylight * 115)},${Math.floor(38 + daylight * 165)})`;
+    }
+
+    _drawAntSprite(ctx, px, py, angle, legPhase, bodyColor, isSoldier) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(angle);
+        const s = isSoldier ? 1.3 : 1.0;
+        ctx.strokeStyle = "#14100d";
+        ctx.lineWidth = 0.9;
+        const swing = Math.sin(legPhase) * 1.4 * s;
+        for (let i = -1; i <= 1; i++) {
+            const x = i * 1.6 * s;
+            const dir = i % 2 === 0 ? swing : -swing;
+            ctx.beginPath();
+            ctx.moveTo(x, 0); ctx.lineTo(x + dir, -3.2 * s);
+            ctx.moveTo(x, 0); ctx.lineTo(x - dir, 3.2 * s);
+            ctx.stroke();
+        }
+        ctx.fillStyle = bodyColor;
+        ctx.beginPath();
+        ctx.ellipse(-2.2 * s, 0, 1.8 * s, 1.2 * s, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, 1.2 * s, 0.9 * s, 0, 0, Math.PI * 2);
+        ctx.ellipse(2.0 * s, 0, 1.3 * s, 1.1 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = bodyColor;
+        ctx.beginPath();
+        ctx.moveTo(2.8 * s, -0.5 * s); ctx.lineTo(4.4 * s, -1.6 * s);
+        ctx.moveTo(2.8 * s, 0.5 * s); ctx.lineTo(4.4 * s, 1.6 * s);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    render() {
+        const ctx = this.ctx;
+        const w = this.world;
+        const cs = w.cellSize;
+        const skyH = w.surfaceRow * cs;
+
+        if (w.terrainDirty) w.rebuildTerrainCache();
+
+        ctx.save();
+        ctx.fillStyle = "#14110f";
+        ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        ctx.translate(this.cam.offsetX, this.cam.offsetY);
+        ctx.scale(this.cam.scale, this.cam.scale);
+
+        // Sky & Sun/Moon
+        ctx.fillStyle = this._getSkyColor();
+        ctx.fillRect(0, 0, this.canvas.width, skyH);
+
+        const sunX = this.timeOfDay * this.canvas.width;
+        const sunY = skyH - Math.sin(this.timeOfDay * Math.PI) * (skyH * 0.72);
+        ctx.fillStyle = this.timeOfDay < 0.78 ? "#ffe484" : "#dfe8f5";
+        ctx.beginPath();
+        ctx.arc(sunX, Math.max(14, sunY), 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dark excavated tunnel background
+        ctx.fillStyle = "#1c1510";
+        ctx.fillRect(0, skyH, this.canvas.width, this.canvas.height - skyH);
+
+        // Single-blit cached soil, rocks, spoil mounds & grass
+        ctx.drawImage(w.terrainCanvas, 0, 0);
+
+        // Flood water overlay (only iterates shallow flood zone)
+        const maxFloodRow = Math.min(w.rows - 2, w.surfaceRow + 25);
+        for (let r = w.surfaceRow; r <= maxFloodRow; r++) {
+            const py = r * cs;
+            const rowOff = r * w.cols;
+            for (let c = 1; c < w.cols - 1; c++) {
+                const wt = w.water[rowOff + c];
+                if (wt > 0 && w.cells[rowOff + c] === 0) {
+                    ctx.fillStyle = `rgba(65, 155, 245, ${0.25 + wt * 0.13})`;
+                    ctx.fillRect(c * cs, py, cs, cs);
+                }
+            }
+        }
+
+        // Surface Refuse / Midden Pile
+        const refY = w.getSurfaceYCol(w.refuseCol) * cs + cs;
+        ctx.fillStyle = "#57524c";
+        for (let i = 0; i < Math.min(this.refusePileCount, 24); i++) {
+            const ox = ((i % 7) - 3) * 2.4;
+            const oy = -Math.floor(i / 7) * 2.2;
+            ctx.fillRect(w.refuseCol * cs + ox, refY + oy - 2, 2.5, 2.2);
+        }
+
+        // Underground Granary Stored Pellets
+        if (!this.species.usesFungus && this.foodStored > 0) {
+            ctx.fillStyle = this.species.foodColor;
+            const pellets = Math.min(this.foodStored, 18);
+            for (let i = 0; i < pellets; i++) {
+                const ox = ((i % 6) - 2.5) * 3.2;
+                const oy = -Math.floor(i / 6) * 2.8;
+                ctx.beginPath();
+                ctx.arc(w.granaryCol * cs + ox, (w.granaryRow + 1) * cs + oy, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        if (this.isRaining) {
+            ctx.strokeStyle = "rgba(170, 215, 255, 0.55)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let i = 0; i < this.raindrops.length; i++) {
+                const d = this.raindrops[i];
+                d.y += 0.045;
+                if (d.y > 1) { d.y = 0; d.x = Math.random(); }
+                const rx = d.x * this.canvas.width, ry = d.y * skyH;
+                ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 8);
+            }
+            ctx.stroke();
+        }
+
+        if (w.digNudge) {
+            ctx.strokeStyle = "rgba(126, 227, 111, 0.8)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(w.digNudge.col * cs, w.digNudge.row * cs, 12, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        if (this.species.usesFungus && this.fungusSize > 0) {
+            ctx.fillStyle = "rgba(110, 235, 165, 0.45)";
+            ctx.beginPath();
+            ctx.arc((w.queenCol - 3) * cs, (w.queenRow + 1) * cs, 4 + this.fungusSize * 0.28, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Queen & Brood
+        this._drawAntSprite(ctx, w.queenCol * cs, w.queenRow * cs, 0, 0, this.species.queenColor, true);
+        ctx.fillStyle = "#f7f3dc";
+        const shownBrood = Math.min(this.brood, 12);
+        for (let b = 0; b < shownBrood; b++) {
+            ctx.fillRect((w.queenCol + 2 + (b % 4)) * cs, (w.queenRow + Math.floor(b / 4)) * cs, 3, 2);
+        }
+
+        // Surface Food Piles
+        ctx.fillStyle = this.species.foodColor;
+        for (let i = 0; i < this.foods.length; i++) {
+            const f = this.foods[i];
+            const rad = Math.max(3, Math.min(9, f.units * 0.4));
+            ctx.beginPath();
+            ctx.arc(f.c * cs + cs / 2, f.r * cs + cs / 2, rad, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Rival Raiders
+        for (let i = 0; i < this.raiders.length; i++) {
+            const r = this.raiders[i];
+            this._drawAntSprite(ctx, r.c * cs + 3, r.r * cs + 3, r.dir > 0 ? 0 : Math.PI, this.tick * 0.3, "#9b4dff", true);
+        }
+
+        // Colony Ants (smooth sub-pixel interpolated positions!)
+        for (let i = 0; i < this.ants.length; i++) {
+            const a = this.ants[i];
+            const pos = a.getRenderPos(cs);
+            const color = a.caste === "soldier" ? this.species.soldierColor : this.species.workerColor;
+            this._drawAntSprite(ctx, pos.x, pos.y, a.angle, a.legPhase, color, a.caste === "soldier");
+
+            if (a.carrying === "dirt") {
+                ctx.fillStyle = "#b58b61";
+                ctx.fillRect(pos.x - 1, pos.y - 5, 2.5, 2.5);
+            } else if (a.carrying === "food") {
+                ctx.fillStyle = this.species.foodColor;
+                ctx.fillRect(pos.x - 1, pos.y - 5, 3, 3);
+            } else if (a.carrying === "waste") {
+                ctx.fillStyle = "#8a857e";
+                ctx.fillRect(pos.x - 1, pos.y - 5, 2.5, 2.5);
+            }
+        }
+
+        ctx.restore();
+    }
+
+    loop() {
+        try {
+            this.update();
+            this.render();
+        } catch (err) {
+            this.logger.logError("GameLoop", "CRITICAL", "LoopCrash", err.message, err.stack);
+        }
+        requestAnimationFrame(() => this.loop());
+    }
+}
+
+const logger = new ErrorAndChangeLogger(WEBHOOK_URL);
+const sound = new SoundEngine();
+const game = new AntFarmGame(document.getElementById("game-canvas"), logger, sound);
+game.loop();
+</script>
+</body>
+</html>
