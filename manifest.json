@@ -1,7 +1,7 @@
 {
   "name": "Autonomous Ant Colony Sim",
   "short_name": "Ant Colony",
-  "description": "Mobile-first autonomous ant colony simulator with climbing Acrobat ants, ladybug aphid predators, real-time pheromone trail overlay, digging, granaries, and Queen flood evacuation.",
+  "description": "Mobile-first autonomous ant colony simulator with delta-time speed controls (Pause, 0.25x-4x), climbing Acrobat ants, ladybug predators, and real-time pheromone trails.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
