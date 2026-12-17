@@ -1,6 +1,17 @@
-// File: /ant_colony_web/sw.js | Version: 2.9.0
-const CACHE_NAME = "ant-colony-sim-v290";
-const ASSETS = ["./", "./index.html", "./manifest.json"];
+// File: /ant_colony_web/sw.js | Version: 3.0.0
+const CACHE_NAME = "ant-colony-sim-v300";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./species.js",
+  "./weather.js",
+  "./renderer.js",
+  "./simulation.js",
+  "./inspector.js",
+  "./game.js",
+  "./manifest.json"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -20,6 +31,14 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  if (event.request.url.includes("api.open-meteo.com")) {
+    event.respondWith(
+      fetch(event.request).catch(() =>
+        new Response("{}", { headers: { "Content-Type": "application/json" } })
+      )
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );

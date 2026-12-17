@@ -1,7 +1,7 @@
 {
   "name": "Autonomous Ant Colony Sim",
   "short_name": "Ant Colony",
-  "description": "Biologically authentic ant colony simulator with species-accurate ant anatomy, natural colony architectures (Acrobat carton stump, Leafcutter fungus gardens, Harvester granaries, Honeypot repletes, Carpenter wood-boring galleries, Fire Ant dome), solo Founding Queens, and Nuptial Flights.",
+  "description": "Modular biologically authentic ant colony simulator (v3.0.0) with species-accurate ant anatomy, alternating tripod gait, polymorphic castes, hitchhiking leafcutter minims, ceiling-hanging honeypot repletes, live Open-Meteo habitat weather, interactive Inspector, and Nuptial Flights.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
