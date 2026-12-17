@@ -1,4 +1,4 @@
-// File: /ant_colony_web/renderer.js | Version: 3.0.0
+// File: /ant_colony_web/renderer.js | Version: 3.0.1
 // Species-accurate ant anatomy renderer:
 //  - Alternating tripod gait with 3-segment jointed legs (femur, tibia, lighter tarsus foot)
 //  - Real 1-node (Formicinae) vs 2-node (Myrmicinae) petiole/postpetiole waist
@@ -431,7 +431,7 @@ const AntRenderer = {
         // Heavy Curved Mandibles (giant shearing pincers on Majors & Atta!)
         const mandLen = (isMajor ? 1.85 : (sp.attaSpines ? 1.45 : 0.96)) * s;
         ctx.strokeStyle = isMajor ? "#170b07" : "#21130c";
-        ctx.lineWidth = Math.max(0.65, (isMajor ? 1.2 : 0.78) * s);
+        ctx.lineWidth = Math.max(0.50, (isMajor ? 1.05 : 0.62) * s);
         ctx.beginPath();
         ctx.moveTo(hx + headRx * 0.72, -0.42 * headRy);
         ctx.quadraticCurveTo(hx + headRx + mandLen * 0.65, -0.78 * headRy, hx + headRx + mandLen, -0.10 * headRy);
@@ -439,22 +439,43 @@ const AntRenderer = {
         ctx.quadraticCurveTo(hx + headRx + mandLen * 0.65,  0.78 * headRy, hx + headRx + mandLen,  0.10 * headRy);
         ctx.stroke();
 
-        // Geniculate (Elbowed) Antennae w/ live sweeping feeler motion
-        const twitch = Math.sin(simTime * 0.28 + seedPhase) * 0.26;
-        const aL = m.antLen * s;
-        ctx.strokeStyle = headCol;
-        ctx.lineWidth = Math.max(0.55, 0.68 * s);
+        // Realistic Geniculate (Elbowed) Antennae: close frontal insertion, hair-thin scape + finer curved funiculus
+        // Majors & Queens keep proportionally shorter antennae relative to their enlarged heads
+        const antScale = isMajor ? s * 0.76 : (isQueen ? s * 0.80 : s);
+        const aL = m.antLen * antScale;
+        const twitch = isMoving ? Math.sin(simTime * 0.26 + seedPhase) * 0.14 : Math.sin(simTime * 0.08 + seedPhase) * 0.05;
+        const baseX = hx + headRx * 0.42;
+
+        ctx.save();
+        ctx.globalAlpha = 0.88;
         for (const side of [-1, 1]) {
-            const elbowX = hx + headRx * 0.55 + 0.95 * aL;
-            const elbowY = side * (0.45 * headRy + 0.72 * aL);
-            const tipX = elbowX + (1.18 + twitch * side) * aL;
-            const tipY = elbowY + side * (0.52 - twitch * 0.3) * aL;
+            const baseY = side * headRy * 0.18;
+            // Scape (first rigid segment angled gently forward-outward)
+            const elbowX = baseX + (0.62 * aL) + headRx * 0.18;
+            const elbowY = baseY + side * (0.44 * aL + headRy * 0.14);
+            // Funiculus (finer segmented feeler curving forward & subtly tapering)
+            const midX = elbowX + (0.40 * aL);
+            const midY = elbowY + side * (0.14 + twitch * 0.4) * aL;
+            const tipX = elbowX + (0.76 + twitch * side * 0.35) * aL;
+            const tipY = elbowY + side * (0.18 - twitch * 0.25) * aL;
+
+            // Hair-thin scape
+            ctx.strokeStyle = legCol;
+            ctx.lineWidth = Math.max(0.28, 0.34 * antScale);
             ctx.beginPath();
-            ctx.moveTo(hx + headRx * 0.50, side * 0.35 * headRy);
+            ctx.moveTo(baseX, baseY);
             ctx.lineTo(elbowX, elbowY);
-            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+
+            // Even finer curved funiculus (slightly lighter sensory tip)
+            ctx.strokeStyle = tarsiCol;
+            ctx.lineWidth = Math.max(0.22, 0.25 * antScale);
+            ctx.beginPath();
+            ctx.moveTo(elbowX, elbowY);
+            ctx.quadraticCurveTo(midX, midY, tipX, tipY);
             ctx.stroke();
         }
+        ctx.restore();
 
         // 7. Species-Authentic Cargo Sprites (Leaves + Hitchhiking Minim, Striated Seeds, Honeydew/Nectar Droplet, Silky Cocoon!)
         if (carrying === "food") {

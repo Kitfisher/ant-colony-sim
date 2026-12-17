@@ -1,4 +1,4 @@
-// File: /ant_colony_web/species.js | Version: 3.0.0
+// File: /ant_colony_web/species.js | Version: 3.0.1
 // Real myrmecological morphology, caste polymorphism, defense traits, and native habitat climate profiles.
 
 const SEASON_DEFS = {
@@ -70,7 +70,7 @@ const SPECIES_CONFIG = {
             thoraxRx: 1.28, thoraxRy: 0.80,
             gasterRx: 1.95, gasterRy: 1.50,
             legSpan: 3.1, legWidth: 0.72,
-            eyeSize: 0.36, antLen: 1.0,
+            eyeSize: 0.36, antLen: 0.82,
             thoraxArch: 0.0, bilobedMajorHead: false
         },
         soilPalette: [null, "#4f3a25", "#3f2c1b", "#2e1f13", "#64696e", "#876949", "#9e815f", "#66472c"],
@@ -121,7 +121,7 @@ const SPECIES_CONFIG = {
             thoraxRx: 1.56, thoraxRy: 0.90,
             gasterRx: 2.08, gasterRy: 1.42,
             legSpan: 3.7, legWidth: 0.84,
-            eyeSize: 0.30, antLen: 1.15,
+            eyeSize: 0.30, antLen: 0.96,
             thoraxArch: 0.25, bilobedMajorHead: true
         },
         soilPalette: [null, "#6e4e2d", "#5c3f22", "#472f17", "#4f4a45", "#c9ab7c", "#7d5b37", "#87633c"],
@@ -187,7 +187,7 @@ const SPECIES_CONFIG = {
             thoraxRx: 1.38, thoraxRy: 0.92,
             gasterRx: 1.88, gasterRy: 1.32,
             legSpan: 3.3, legWidth: 0.88,
-            eyeSize: 0.32, antLen: 0.95,
+            eyeSize: 0.32, antLen: 0.76,
             thoraxArch: 0.08, bilobedMajorHead: false
         },
         soilPalette: [null, "#85623d", "#6e4e2e", "#543a21", "#8c877c", "#9e7b52", "#a8865d", "#755331"],
@@ -253,7 +253,7 @@ const SPECIES_CONFIG = {
             thoraxRx: 1.48, thoraxRy: 0.72,
             gasterRx: 1.75, gasterRy: 1.18,
             legSpan: 4.5, legWidth: 0.62, // Tall spindly legs keep body off hot desert sand
-            eyeSize: 0.44, antLen: 1.28,  // Oversized black eyes for dusk/night vision
+            eyeSize: 0.44, antLen: 1.04,  // Oversized black eyes for dusk/night vision
             thoraxArch: 0.12, bilobedMajorHead: false
         },
         soilPalette: [null, "#a37b4b", "#8a6338", "#6b4b28", "#9e9689", "#ba9464", "#c29c6b", "#8f693e"],
@@ -319,7 +319,7 @@ const SPECIES_CONFIG = {
             thoraxRx: 1.44, thoraxRy: 0.85,
             gasterRx: 1.80, gasterRy: 1.28,
             legSpan: 3.9, legWidth: 0.78,
-            eyeSize: 0.28, antLen: 1.08,
+            eyeSize: 0.28, antLen: 0.88,
             thoraxArch: 0.0, bilobedMajorHead: true
         },
         soilPalette: [null, "#4a3824", "#3b2a19", "#2b1d11", "#5c6064", "#6b4d32", "#7a5e42", "#523a22"],
@@ -386,7 +386,7 @@ const SPECIES_CONFIG = {
             thoraxRx: 1.32, thoraxRy: 0.76,
             gasterRx: 1.85, gasterRy: 1.22,
             legSpan: 3.15, legWidth: 0.70,
-            eyeSize: 0.30, antLen: 1.0,
+            eyeSize: 0.30, antLen: 0.78,
             thoraxArch: 0.14, bilobedMajorHead: false
         },
         soilPalette: [null, "#63462c", "#4d341f", "#382415", "#6e7276", "#805c3b", "#8a6847", "#5c4028"],

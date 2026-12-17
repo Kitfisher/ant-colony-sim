@@ -1,4 +1,4 @@
-// File: /ant_colony_web/game.js | Version: 3.0.0
+// File: /ant_colony_web/game.js | Version: 3.0.1
 // Main game loop, PWA registration, touch zoom/pan, polymorphic caste assignment, live weather integration & save migration.
 
 const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxyFyW_ZCMF4ColDag-dkjHYlC8yAm6xltQoQ-T8uEoa1PcGRXkX4Pb7cJIbdtaG_P6Fw/exec";
@@ -78,7 +78,7 @@ class AntFarmGame {
             this.resetColony("acrobat");
             document.getElementById("species-modal").classList.remove("hidden");
         } else {
-            showToast("v3.0.0 ready! Pinch-zoom to see species anatomy.");
+            showToast("v3.0.1 ready! Pinch-zoom to see species anatomy.");
         }
 
         this.currentWx = this.wxService.getEffective(this.species, this.getSimSeasonKey(), this.manualRain);
@@ -535,7 +535,7 @@ class AntFarmGame {
         document.getElementById("btn-close-logs").addEventListener("click", () => logsModal.classList.add("hidden"));
         document.getElementById("btn-save-now").addEventListener("click", () => { this.saveColony(true); logsModal.classList.add("hidden"); });
         document.getElementById("btn-clear-save").addEventListener("click", () => { localStorage.removeItem(SAVE_KEY); logsModal.classList.add("hidden"); speciesModal.classList.remove("hidden"); showToast("Choose a species for a new Founding Queen!"); });
-        document.getElementById("btn-test-ping").addEventListener("click", () => { this.logger.logError("WebhookTest", "LOW", "TestPing", "Live Google Sheets sync verified from v3.0.0 modular PWA", "No stack"); logsModal.classList.add("hidden"); showToast("Test ping sent! Check Error_Log tab."); });
+        document.getElementById("btn-test-ping").addEventListener("click", () => { this.logger.logError("WebhookTest", "LOW", "TestPing", "Live Google Sheets sync verified from v3.0.1 modular PWA", "No stack"); logsModal.classList.add("hidden"); showToast("Test ping sent! Check Error_Log tab."); });
         document.getElementById("btn-export-csv").addEventListener("click", () => { this.logger.exportCSV(); logsModal.classList.add("hidden"); });
     }
 
