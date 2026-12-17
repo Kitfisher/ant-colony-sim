@@ -1,4 +1,4 @@
-// File: /ant_colony_web/weather.js | Version: 3.0.0
+// File: /ant_colony_web/weather.js | Version: 3.2.0
 // Open-Meteo live habitat weather fetcher with 30-min localStorage cache & monthly climate normal fallback.
 
 const WX_CACHE_PREFIX = "bat_ant_wx_v300_";

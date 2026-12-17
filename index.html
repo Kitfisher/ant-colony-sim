@@ -1,4 +1,4 @@
-<!-- File: /ant_colony_web/index.html | Version: 3.0.1 -->
+<!-- File: /ant_colony_web/index.html | Version: 3.2.0 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="./manifest.json">
     <link rel="stylesheet" href="./styles.css">
-    <title>Ant Colony Sim v3.0.1</title>
+    <title>Ant Colony Sim v3.2.0</title>
 </head>
 <body>
 
@@ -23,8 +23,9 @@
         </div>
         <div class="hud-group">
             <div class="stat">Ants:<span id="hud-ants">1</span></div>
-            <div class="stat">Brood:<span id="hud-brood">0</span></div>
             <div class="stat" id="hud-food-label">Dew:<span id="hud-food">0</span></div>
+            <div class="stat prot">Pro:<span id="hud-prot">0</span></div>
+            <div class="stat water" id="hud-water-wrap">H2O:<span id="hud-water">85%</span></div>
         </div>
     </div>
 
@@ -37,6 +38,14 @@
             <span><i class="leg-dot" style="background:#ff5f46;"></i>Alarm</span>
         </div>
         <div id="pause-banner">PAUSED &bull; Tap to Resume</div>
+
+        <div id="food-subbar">
+            <button class="sub-btn active sugar" data-food-type="sugar" id="sub-sugar">Sugar</button>
+            <button class="sub-btn protein" data-food-type="protein" id="sub-protein">Protein</button>
+            <button class="sub-btn prey" data-food-type="prey" id="sub-prey">Live Prey</button>
+            <button class="sub-btn water" data-food-type="water" id="sub-water">Water</button>
+        </div>
+
         <div id="inspector-card">
             <div class="insp-hdr">
                 <div><span class="insp-title" id="insp-title">Inspector</span><span class="insp-sub" id="insp-sub"></span></div>
@@ -53,7 +62,7 @@
     </div>
 
     <div id="toolbar">
-        <button class="btn active" data-tool="food">Food</button>
+        <button class="btn active" data-tool="food">Feed</button>
         <button class="btn" data-tool="nudge">Dig</button>
         <button class="btn" data-tool="raid">Raid</button>
         <button class="btn" data-tool="inspect" id="btn-inspect">Inspect</button>
@@ -63,30 +72,31 @@
     </div>
 
     <div id="toast">Saved!</div>
+    <input type="file" id="import-file-input" accept=".json,application/json" style="display:none;">
 
     <div id="species-modal" class="modal hidden">
         <h1>Natural Ant Colony Architecture</h1>
-        <p>v3.0.1 Modular Build: Species-accurate anatomy (1-node vs 2-node waist, spines, psammophore beard, dorsal heart gaster, golden setae, living repletes), alternating tripod gait &amp; live habitat weather!</p>
+        <p>v3.2.0 Bioactive Ecosystem Edition: True Side-Profile ants on floors + Dorsal climbers, organic rounded soil tunnels &amp; roots, Sugar/Protein/Water nutrition, worker aging &amp; graveyards, and live Open-Meteo habitat weather!</p>
 
         <div class="species-card featured" data-species="acrobat">
             <div class="species-title" style="color:#f5c556;">Acrobat Ant (Crematogaster cerasi) <span class="species-tag">Media, PA</span></div>
             <div class="species-desc">Carton stump &amp; Aphid Shrub. Live PA weather drives Winter Diapause &amp; Spring thaw.</div>
-            <div class="species-anat">Myrmicinae &bull; 2-node dorsal waist &bull; Shiny black heart gaster flags overhead</div>
+            <div class="species-anat">Myrmicinae &bull; 2-node dorsal waist &bull; Shiny black heart gaster flags straight overhead</div>
         </div>
         <div class="species-card" data-species="carpenter">
             <div class="species-title" style="color:#cbd6e2;">Carpenter Ant (Camponotus pennsylvanicus) <span class="species-tag">Media, PA</span></div>
             <div class="species-desc">Fallen timber wood-grain log nest, silky cocoons &amp; sawdust frass piles.</div>
-            <div class="species-anat">Formicinae &bull; 1-node scale &bull; Jet-black, arched thorax, golden gaster bands, Minor/Media/Major</div>
+            <div class="species-anat">Formicinae &bull; 1-node scale &bull; Convex arched thorax, golden gaster bands, Minor/Media/Major</div>
         </div>
         <div class="species-card" data-species="harvester">
             <div class="species-title" style="color:#f0a856;">Harvester Ant (Pogonomyrmex barbatus) <span class="species-tag">Austin, TX</span></div>
             <div class="species-desc">Semi-claustral Queen forages seeds! Pebble crater, Upper Granaries &amp; Ant-Bread room.</div>
-            <div class="species-anat">Myrmicinae &bull; 2-node waist &bull; Rust-red striated body &amp; golden psammophore beard</div>
+            <div class="species-anat">Myrmicinae &bull; 2-node waist &bull; Boxy head, hanging golden psammophore chin beard</div>
         </div>
         <div class="species-card" data-species="honeypot">
             <div class="species-title" style="color:#ffcf54;">Honeypot Ant (Myrmecocystus mexicanus) <span class="species-tag">Tucson, AZ</span></div>
             <div class="species-desc">Sonoran Desert gravel turret, Summer Monsoon, nocturnal foraging &amp; Water Pool.</div>
-            <div class="species-anat">Formicinae &bull; 1-node waist &bull; Long slender legs, large night eyes, ceiling-hanging golden Repletes</div>
+            <div class="species-anat">Formicinae &bull; 1-node scale &bull; Tall desert legs, big night eyes, ceiling-hanging golden Repletes</div>
         </div>
         <div class="species-card" data-species="leafcutter">
             <div class="species-title" style="color:#7ee36f;">Leafcutter Ant (Atta cephalotes) <span class="species-tag">La Selva, CR</span></div>
@@ -96,29 +106,35 @@
         <div class="species-card" data-species="fire">
             <div class="species-title" style="color:#ff6352;">Fire Ant (Solenopsis invicta) <span class="species-tag">Gainesville, FL</span></div>
             <div class="species-desc">Subtropical honeycomb dome, fast founding, aggressive swarm defense &amp; stinger tip.</div>
-            <div class="species-anat">Myrmicinae &bull; Smooth spineless 2-node waist &bull; Copper-red thorax, dark glossy gaster</div>
+            <div class="species-anat">Myrmicinae &bull; Smooth spineless 2-node waist &bull; 2-segment antennal club &amp; stinger</div>
         </div>
     </div>
 
     <div id="help-modal" class="modal hidden">
-        <h1>Biology &amp; Realism Guide (v3.0.0)</h1>
+        <h1>Biology &amp; Bioactive Guide (v3.2.0)</h1>
         <div class="help-list">
-            <div><b>Species-Accurate Anatomy (NEW):</b> Pinch-zoom to <b>2.0x–3.5x</b>! Ants walk with an alternating <b>tripod gait</b> using 3-segment legs, elbowed twitching antennae, grounded contact shadows, real <b>1-node vs 2-node waists</b>, and accurate castes (<i>Atta</i> Minim/Media/Major with <b>hitchhiking Minims</b> riding notched green leaves, <i>Camponotus</i> golden-banded black Majors, <i>Myrmecocystus</i> hanging golden Repletes with stretched tergite plates, <i>Pogonomyrmex</i> psammophore beard &amp; striated seeds, <i>Crematogaster</i> dorsal heart gaster flagging mist, and <i>Solenopsis</i> smooth spineless body + stinger tip).</div>
-            <div><b>Interactive Inspector:</b> Tap <b>Inspect</b> and select any ant, Queen, replete, alate, chamber, or the sky to see live subfamily, waist nodes, body size (mm), defense, crop %, task, and soil-insulated temp/humidity!</div>
-            <div><b>Live Native Weather:</b> Open-Meteo pulls live conditions for <i>Media, PA</i>, <i>Austin, TX</i>, <i>Tucson, AZ</i>, <i>La Selva, CR</i>, and <i>Gainesville, FL</i> (with offline monthly climate normals). Tap the bottom-right <b>Season</b> pill to toggle Live vs. Sim preview.</div>
-            <div><b>Modular Files (v3.0.0):</b> Split cleanly into <code>styles.css</code>, <code>species.js</code>, <code>weather.js</code>, <code>renderer.js</code>, <code>simulation.js</code>, <code>inspector.js</code>, and <code>game.js</code> so future updates stay tiny and easy to maintain.</div>
+            <div><b>Bioactive Clean-Up Crew (NEW):</b> <b>Powder Blue Isopods</b> (<i>Porcellionides pruinosus</i>) patrol damp soil and refuse graveyards to compost waste, while tiny hopping <b>White Springtails</b> (<i>Collembola</i>) graze mold in humid chambers to keep brood healthy! Tap them with <b>Inspect</b> to view stats.</div>
+            <div><b>Live Wandering Prey &amp; Cooperative Hauling (NEW):</b> Wild <b>Field Crickets</b> &amp; <b>Darkling Beetles</b> wander the surface (or drop one anytime via <b>Feed &rarr; Live Prey</b>). Workers &amp; Majors swarm to subdue them, pulse green recruitment scent, and <b>team up (2&ndash;4 ants together)</b> to drag the heavy carcass back to the nest for a huge <b>+8 Protein</b> feast!</div>
+            <div><b>True Side-Profile + Dorsal Views (NEW):</b> Ants walking horizontally along the surface and tunnel floors render in <b>true lateral side profile</b> walking on their 6 bent-knee legs, showing arched thoraxes, upright 1-node vs. 2-node petioles, hanging <i>Pogonomyrmex</i> beards, <i>Atta</i> dorsal spines, <i>Solenopsis</i> clubbed antennae, and <b>3 Queen ocelli</b>! Vertical shaft climbers switch cleanly to macro dorsal view.</div>
+            <div><b>Sugar vs. Protein vs. Water (NEW):</b> Tap <b>Feed</b> and pick <b>Sugar</b> (fuels adult workers &amp; trophallaxis), <b>Protein</b> (insects needed for Queen eggs &amp; segmented C-shaped larvae), or <b>Water</b> (keeps colony H2O% healthy in dry weather).</div>
+            <div><b>Aging &amp; Necrophoresis Graveyards (NEW):</b> Workers have realistic caste lifespans (Nanitics &lt; Workers &lt; Majors &lt; Repletes). Deceased nestmates are carried out to the surface refuse graveyard to keep the nest sanitary.</div>
+            <div><b>Organic Soil, Roots &amp; Save Transfer (NEW):</b> Rounded tunnel walls, dangling plant roots, depth shading, Colony Field Journal, and <b>1-tap JSON Save Export/Import</b> in Menu to move colonies between phone and laptop!</div>
         </div>
         <button class="log-action-btn primary" id="btn-close-help">Got It</button>
     </div>
 
     <div id="logs-modal" class="modal hidden">
-        <h1>Colony Stats &amp; Habitat</h1>
+        <h1>Colony Stats &amp; Field Journal</h1>
         <div class="wx-box" id="menu-wx-box">Loading habitat weather...</div>
         <div class="stats-grid">
             <div class="stat-box"><div class="val" id="st-days">Day 1</div><div class="lbl">Colony Day &amp; Season</div></div>
             <div class="stat-box"><div class="val" id="st-brood-detail">0E / 0L / 0P</div><div class="lbl">Eggs / Larvae / Pupae</div></div>
-            <div class="stat-box"><div class="val" id="st-special">0</div><div class="lbl">Alates Flown</div></div>
+            <div class="stat-box"><div class="val" id="st-special">0 / 0 / 0</div><div class="lbl">Co-op / Alates / Burials</div></div>
             <div class="stat-box"><div class="val" id="st-troph">0</div><div class="lbl">Trophallaxis Shares</div></div>
+        </div>
+        <div class="journal-panel">
+            <div class="journal-title"><span>Colony Field Journal</span><span id="journal-count">0 entries</span></div>
+            <div class="journal-list" id="journal-list"><div>Founding colony initialized...</div></div>
         </div>
         <div class="speed-panel">
             <div class="speed-panel-title"><span>Simulation Speed</span><span id="menu-speed-label">1x (Normal)</span></div>
@@ -135,8 +151,14 @@
         <button class="log-action-btn" id="btn-next-season">Sim: Skip to Next Habitat Season</button>
         <button class="log-action-btn flight" id="btn-nuptial">Launch Nuptial Flight (Alates)</button>
         <button class="log-action-btn primary" id="btn-save-now">Save Colony Now</button>
-        <button class="log-action-btn" id="btn-test-ping">Send Live Test Ping to Sheet</button>
-        <button class="log-action-btn" id="btn-export-csv">Download Local CSV Backup</button>
+        <div class="btn-row-2">
+            <button class="log-action-btn" id="btn-export-save">Export Save (.json)</button>
+            <button class="log-action-btn" id="btn-import-save">Import Save (.json)</button>
+        </div>
+        <div class="btn-row-2">
+            <button class="log-action-btn" id="btn-test-ping">Test Sheet Ping</button>
+            <button class="log-action-btn" id="btn-export-csv">Logs CSV Backup</button>
+        </div>
         <button class="log-action-btn danger" id="btn-clear-save">New Founding Queen (Reset)</button>
         <button class="log-action-btn" id="btn-close-logs">Close</button>
     </div>

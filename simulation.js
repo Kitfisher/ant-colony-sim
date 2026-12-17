@@ -1,6 +1,6 @@
-// File: /ant_colony_web/simulation.js | Version: 3.0.0
-// Core simulation layer: Error/Change logging (Sheets webhook), procedural audio, SoilWorld,
-// FoundingQueen, and species-realistic autonomous Ant agents.
+// File: /ant_colony_web/simulation.js | Version: 3.2.0
+// Core simulation layer: Error/Change logging (Sheets webhook), procedural audio,
+// Organic Rounded SoilWorld with dangling roots, FoundingQueen, and aging/necrophoresis Ant agents.
 
 function lerpAngle(a, b, t) {
     let diff = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
@@ -15,14 +15,14 @@ function tileHash(c, r) {
 class ErrorAndChangeLogger {
     constructor(webhookUrl = "") {
         this.webhookUrl = webhookUrl;
-        this.errorLog = JSON.parse(localStorage.getItem("bat_ant_errors_v300") || "[]");
-        this.changeLog = JSON.parse(localStorage.getItem("bat_ant_changes_v300") || "[]");
+        this.errorLog = JSON.parse(localStorage.getItem("bat_ant_errors_v320") || "[]");
+        this.changeLog = JSON.parse(localStorage.getItem("bat_ant_changes_v320") || "[]");
         if (this.changeLog.length === 0) {
             this.logChange(
-                "3.0.0",
+                "3.2.0",
                 "/ant_colony_web/",
-                "Modular Refactor & Species-Realistic Ant Anatomy",
-                "Refactored into 10 modular files (index.html, styles.css, species.js, weather.js, renderer.js, simulation.js, inspector.js, game.js, manifest.json, sw.js) and upgraded ants with alternating tripod gait, 3-segment legs, 1-node vs 2-node waists, species spines/beards/golden setae, Atta Minims hitchhiking leaves, Formicinae formic spray, Solenopsis stinger tip, and anatomical Inspector telemetry."
+                "Bioactive Micro-Ecosystem & Cooperative Heavy-Prey Hauling",
+                "Added bioactive Clean-Up Crew (Powder Blue Isopods & hopping White Springtails), live wandering surface prey (Field Crickets & Darkling Beetles), and true Cooperative Multi-Ant Heavy-Prey Hauling (2-4 workers teaming up to drag heavy carcasses to the nest)."
             );
         }
         window.addEventListener("error", (e) => {
@@ -41,7 +41,7 @@ class ErrorAndChangeLogger {
             status: "Open"
         };
         this.errorLog.push(entry);
-        localStorage.setItem("bat_ant_errors_v300", JSON.stringify(this.errorLog.slice(-200)));
+        localStorage.setItem("bat_ant_errors_v320", JSON.stringify(this.errorLog.slice(-200)));
         this._sendToWebhook("Error_Log", entry);
     }
 
@@ -55,7 +55,7 @@ class ErrorAndChangeLogger {
             notes: String(notes).replace(/,/g, ";")
         };
         this.changeLog.push(entry);
-        localStorage.setItem("bat_ant_changes_v300", JSON.stringify(this.changeLog.slice(-100)));
+        localStorage.setItem("bat_ant_changes_v320", JSON.stringify(this.changeLog.slice(-100)));
         this._sendToWebhook("Change_Log", entry);
     }
 
@@ -81,7 +81,7 @@ class ErrorAndChangeLogger {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `ant_colony_v300_logs_${Date.now()}.csv`;
+        a.download = `ant_colony_v320_logs_${Date.now()}.csv`;
         a.click();
         URL.revokeObjectURL(url);
     }
@@ -429,43 +429,110 @@ class SoilWorld {
         }
     }
 
+    /**
+     * Rebuilds the offscreen soil/wood terrain bitmap with:
+     *  - Rounded organic soil corner fillets inside tunnels (removes blocky staircase pixels!)
+     *  - Subterranean depth-darkening ambient shading
+     *  - Dangling fibrous plant roots hanging organically into upper chambers
+     */
     rebuildTerrainCache() {
         this.terrainDirty = false;
         const ctx = this.terrainCtx, cs = this.cellSize, nt = this.species.nestType, palette = this.species.soilPalette;
         ctx.clearRect(0, 0, this.terrainCanvas.width, this.terrainCanvas.height);
 
+        const filletR = cs * 0.52;
         for (let r = 0; r < this.rows; r++) {
             const py = r * cs, rowOff = r * this.cols;
             for (let c = 0; c < this.cols; c++) {
+                const px = c * cs;
                 const val = this.cells[rowOff + c];
                 if (val === 0) {
                     if (r >= this.surfaceRow) {
-                        if (r > 0 && this.cells[this.idx(c, r - 1)] !== 0) { ctx.fillStyle = "rgba(0, 0, 0, 0.32)"; ctx.fillRect(c * cs, py, cs, 2); }
-                        if (r < this.rows - 1 && this.cells[this.idx(c, r + 1)] !== 0) { ctx.fillStyle = "rgba(255, 225, 185, 0.08)"; ctx.fillRect(c * cs, py + cs - 1.5, cs, 1.5); }
+                        const topV = r > 0 ? this.cells[this.idx(c, r - 1)] : 0;
+                        const botV = r < this.rows - 1 ? this.cells[this.idx(c, r + 1)] : 0;
+                        const lftV = c > 0 ? this.cells[this.idx(c - 1, r)] : 0;
+                        const rgtV = c < this.cols - 1 ? this.cells[this.idx(c + 1, r)] : 0;
+
+                        // Smooth organic rounded tunnel corners where 2 perpendicular walls meet!
+                        if (topV && lftV) {
+                            ctx.fillStyle = palette[topV] || "#5c422a";
+                            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + filletR, py);
+                            ctx.quadraticCurveTo(px, py, px, py + filletR); ctx.closePath(); ctx.fill();
+                        }
+                        if (topV && rgtV) {
+                            ctx.fillStyle = palette[topV] || "#5c422a";
+                            ctx.beginPath(); ctx.moveTo(px + cs, py); ctx.lineTo(px + cs - filletR, py);
+                            ctx.quadraticCurveTo(px + cs, py, px + cs, py + filletR); ctx.closePath(); ctx.fill();
+                        }
+                        if (botV && lftV) {
+                            ctx.fillStyle = palette[botV] || "#5c422a";
+                            ctx.beginPath(); ctx.moveTo(px, py + cs); ctx.lineTo(px + filletR, py + cs);
+                            ctx.quadraticCurveTo(px, py + cs, px, py + cs - filletR); ctx.closePath(); ctx.fill();
+                        }
+                        if (botV && rgtV) {
+                            ctx.fillStyle = palette[botV] || "#5c422a";
+                            ctx.beginPath(); ctx.moveTo(px + cs, py + cs); ctx.lineTo(px + cs - filletR, py + cs);
+                            ctx.quadraticCurveTo(px + cs, py + cs, px + cs, py + cs - filletR); ctx.closePath(); ctx.fill();
+                        }
+
+                        // Soft tunnel rim shadow & warm floor highlight
+                        if (topV) { ctx.fillStyle = "rgba(0, 0, 0, 0.34)"; ctx.fillRect(px, py, cs, 2.0); }
+                        if (botV) { ctx.fillStyle = "rgba(255, 225, 185, 0.09)"; ctx.fillRect(px, py + cs - 1.5, cs, 1.5); }
+
+                        // Delicate branching organic plant roots hanging into upper chambers (non-wood nests)
+                        if (topV && nt !== "wood_log" && r > this.surfaceRow + 1 && r < this.surfaceRow + 20) {
+                            const rh = tileHash(c, r);
+                            if (rh > 0.82) {
+                                const rootLen = (4.5 + (rh - 0.82) * 48);
+                                const sway = rh > 0.91 ? 2.4 : -2.4;
+                                ctx.strokeStyle = nt === "desert_replete" ? "rgba(165, 134, 92, 0.58)" : "rgba(142, 108, 72, 0.66)";
+                                ctx.lineWidth = 0.78;
+                                ctx.beginPath();
+                                ctx.moveTo(px + cs * 0.5, py);
+                                ctx.quadraticCurveTo(px + cs * 0.5 + sway, py + rootLen * 0.5, px + cs * 0.5 - sway * 0.5, py + rootLen);
+                                ctx.stroke();
+                                // Fine lateral rootlet fork
+                                ctx.lineWidth = 0.45;
+                                ctx.beginPath();
+                                ctx.moveTo(px + cs * 0.5 + sway * 0.45, py + rootLen * 0.48);
+                                ctx.lineTo(px + cs * 0.5 + sway * 1.35, py + rootLen * 0.78);
+                                ctx.stroke();
+                            }
+                        }
                     }
                     continue;
                 }
+
                 const h = tileHash(c, r);
                 ctx.fillStyle = palette[val] || "#5c422a";
-                ctx.fillRect(c * cs, py, cs, cs);
+                ctx.fillRect(px, py, cs, cs);
                 if (nt === "wood_log" && (val === 1 || val === 2 || val === 3)) {
                     const ring = Math.sin((r * 0.85) + Math.sin(c * 0.14) * 1.4);
-                    if (ring > 0.35) { ctx.fillStyle = "rgba(38, 22, 10, 0.28)"; ctx.fillRect(c * cs, py + 1, cs, 2); }
-                    else if (ring < -0.55) { ctx.fillStyle = "rgba(185, 145, 95, 0.12)"; ctx.fillRect(c * cs, py + 2, cs, 1.5); }
+                    if (ring > 0.35) { ctx.fillStyle = "rgba(38, 22, 10, 0.28)"; ctx.fillRect(px, py + 1, cs, 2); }
+                    else if (ring < -0.55) { ctx.fillStyle = "rgba(185, 145, 95, 0.12)"; ctx.fillRect(px, py + 2, cs, 1.5); }
                 } else if (val === 6) {
                     ctx.fillStyle = h > 0.5 ? "rgba(225, 200, 160, 0.24)" : "rgba(65, 45, 25, 0.28)";
-                    ctx.fillRect(c * cs + 1, py + 1, cs - 2, 1.5); ctx.fillRect(c * cs + 1, py + 4, cs - 2, 1);
+                    ctx.fillRect(px + 1, py + 1, cs - 2, 1.5); ctx.fillRect(px + 1, py + 4, cs - 2, 1);
                 } else if (val === 4) {
-                    ctx.fillStyle = "rgba(255, 255, 255, 0.18)"; ctx.fillRect(c * cs, py, cs - 1, 1.5);
-                    ctx.fillStyle = "rgba(0, 0, 0, 0.28)"; ctx.fillRect(c * cs, py + cs - 1.5, cs, 1.5);
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.18)"; ctx.fillRect(px, py, cs - 1, 1.5);
+                    ctx.fillStyle = "rgba(0, 0, 0, 0.28)"; ctx.fillRect(px, py + cs - 1.5, cs, 1.5);
                 } else {
-                    if (h > 0.72) { ctx.fillStyle = "rgba(255, 232, 195, 0.11)"; ctx.fillRect(c * cs + 1, py + 1, 2, 2); }
-                    else if (h < 0.25) { ctx.fillStyle = "rgba(15, 10, 5, 0.20)"; ctx.fillRect(c * cs + 2, py + 2, 2, 2); }
+                    if (h > 0.72) { ctx.fillStyle = "rgba(255, 232, 195, 0.11)"; ctx.fillRect(px + 1, py + 1, 2, 2); }
+                    else if (h < 0.25) { ctx.fillStyle = "rgba(15, 10, 5, 0.20)"; ctx.fillRect(px + 2, py + 2, 2, 2); }
                 }
             }
         }
 
+        // Subtle subterranean soil depth darkening gradient for natural cross-section realism
         const surfY = this.surfaceRow * cs;
+        const depthGrad = ctx.createLinearGradient(0, surfY, 0, this.terrainCanvas.height);
+        depthGrad.addColorStop(0, "rgba(0, 0, 0, 0.00)");
+        depthGrad.addColorStop(0.55, "rgba(0, 0, 0, 0.12)");
+        depthGrad.addColorStop(1, "rgba(0, 0, 0, 0.22)");
+        ctx.fillStyle = depthGrad;
+        ctx.fillRect(0, surfY, this.terrainCanvas.width, this.terrainCanvas.height - surfY);
+
+        // Surface biome top dressing (grass blades, moss patches, desert gravel)
         if (nt === "wood_log") {
             ctx.fillStyle = "#4d351e"; ctx.fillRect(0, surfY - 2, this.terrainCanvas.width, 3);
             ctx.fillStyle = this.seasonGrassColor;
@@ -486,6 +553,14 @@ class SoilWorld {
                 ctx.fillRect(0, surfY - 2, this.nestCol * cs, 3.5);
                 ctx.fillRect((this.nestCol + 2) * cs, surfY - 2, this.terrainCanvas.width - (this.nestCol + 2) * cs, 3.5);
             } else ctx.fillRect(0, surfY - 2, this.terrainCanvas.width, 3.5);
+            // Tiny organic grass tufts along surface
+            ctx.strokeStyle = this.seasonGrassColor; ctx.lineWidth = 1;
+            for (let c = 2; c < this.cols - 2; c += 3) {
+                if (Math.abs(c - this.nestCol) > 2 && tileHash(c, 11) > 0.45) {
+                    const gx = c * cs + 2, gy = this.getSurfaceYCol(c) * cs + cs;
+                    ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx - 1.5, gy - 4); ctx.moveTo(gx, gy); ctx.lineTo(gx + 1.5, gy - 3.5); ctx.stroke();
+                }
+            }
         }
     }
 
@@ -653,7 +728,8 @@ class FoundingQueen {
         this.angle = 0; this.targetAngle = 0; this.moveProgress = 0; this.legPhase = 0;
         this.phase = "searching";
         this.reserves = species.foundingMode === "semi-claustral" ? 45 : 100;
-        this.carryingFood = false; this.eggCooldown = 45; this.carveStep = 0;
+        this.carryingType = null;
+        this.eggCooldown = 45; this.carveStep = 0;
         this.forageDir = Math.random() < 0.5 ? -1 : 1; this.hasWings = true;
     }
 
@@ -686,7 +762,7 @@ class FoundingQueen {
             if (this.moveProgress >= 1.0) {
                 this.moveProgress -= 1.0; this.prevC = this.c; this.prevR = this.r;
                 if (this.c !== world.nestCol) { const dir = Math.sign(world.nestCol - this.c); this.c += dir; this.r = world.getSurfaceYCol(this.c); this.targetAngle = dir > 0 ? 0 : Math.PI; }
-                else { this.hasWings = false; this.phase = "digging_shaft"; this.targetAngle = Math.PI / 2; showToast(`${sp.name} Queen shed her wings & started digging!`); sim.sound.playDig(); }
+                else { this.hasWings = false; this.phase = "digging_shaft"; this.targetAngle = Math.PI / 2; showToast(`${sp.name} Queen shed her wings & started digging!`); sim.addJournal(`${sp.name} Queen shed wings & began excavating founding burrow.`); sim.sound.playDig(); }
             }
             return;
         }
@@ -712,9 +788,9 @@ class FoundingQueen {
                 if (sp.usesCarton) world.applyCartonLiningAround(world.queenCol, world.queenRow, 5);
                 if (sp.foundingMode === "claustral" || sp.foundingMode === "fungus") {
                     world.sealClaustralEntrance();
-                    if (sp.foundingMode === "fungus") { sim.fungusSize = 6; showToast("Leafcutter Queen sealed her cell & planted starter Fungus!"); }
-                    else showToast(`${sp.name} Queen sealed her claustral cell!`);
-                } else showToast("Harvester Queen (Semi-Claustral) — drop Seeds for her!");
+                    if (sp.foundingMode === "fungus") { sim.fungusSize = 6; showToast("Leafcutter Queen sealed her cell & planted starter Fungus!"); sim.addJournal("Queen sealed cell & inoculated starter fungus garden."); }
+                    else { showToast(`${sp.name} Queen sealed her claustral cell!`); sim.addJournal("Queen sealed claustral founding chamber."); }
+                } else { showToast("Harvester Queen (Semi-Claustral) — drop Seeds or Protein!"); sim.addJournal("Semi-claustral Queen carved open founding cell."); }
                 world.rebuildNavigation(); this.phase = "founding"; this.eggCooldown = 25; sim.sound.playClick(460);
             }
             return;
@@ -725,7 +801,8 @@ class FoundingQueen {
                 if (inDiapause || sim.isRainingNow()) { this.phase = "returning"; return; }
                 if (this.r >= world.surfaceRow) { this.r--; this.targetAngle = -Math.PI / 2; }
                 else {
-                    if (sim.tryPickupFood(this.c, this.r)) { this.carryingFood = true; this.phase = "returning"; sim.sound.playClick(420); return; }
+                    const picked = sim.tryPickupFood(this.c, this.r);
+                    if (picked) { this.carryingType = picked; this.phase = "returning"; sim.sound.playClick(420); return; }
                     if (sim.foods.length > 0) {
                         let nearest = sim.foods[0], bestD = Math.abs(nearest.c - this.c);
                         for (let i = 1; i < sim.foods.length; i++) { const d = Math.abs(sim.foods[i].c - this.c); if (d < bestD) { bestD = d; nearest = sim.foods[i]; } }
@@ -746,55 +823,98 @@ class FoundingQueen {
                 } else if (this.r < world.queenRow) { this.r++; this.targetAngle = Math.PI / 2; }
                 else {
                     this.c = world.queenCol; this.r = world.queenRow;
-                    if (this.carryingFood) { this.carryingFood = false; this.reserves = Math.min(100, this.reserves + 35); sim.foodStored += 2; }
+                    if (this.carryingType) {
+                        this.reserves = Math.min(100, this.reserves + 35);
+                        sim.deliverFood(this.carryingType);
+                        this.carryingType = null;
+                    }
                     this.phase = sim.ants.length >= 2 ? "established" : "founding";
                 }
             }
             return;
         }
         if (inDiapause) return;
+
         this.eggCooldown -= stepScale;
         if (this.phase === "founding") {
             if (sim.ants.length >= 2 && !world.entranceSealed) {
                 this.phase = "established"; world._carveEllipse(world.queenCol, world.queenRow, 5, 3);
                 if (sp.usesCarton) world.applyCartonLiningAround(world.queenCol, world.queenRow, 6);
-                showToast("First Nanitics opened the nest! Colony established!"); sim.sound.playClick(580); return;
+                showToast("First Nanitics opened the nest! Colony established!");
+                sim.addJournal("First Nanitics opened the entrance — colony established!");
+                sim.sound.playClick(580); return;
             }
             const isDay = sim.timeOfDay >= 0.12 && sim.timeOfDay <= 0.78;
             if (sp.foundingMode === "semi-claustral" && this.reserves < 35 && sim.foods.length > 0 && !sim.isRainingNow() && isDay) { this.phase = "foraging"; return; }
-            if (this.eggCooldown <= 0 && sim.broodItems.length < 5 && (this.reserves >= 14 || sim.foodStored >= 1)) {
-                if (sim.foodStored >= 1) sim.foodStored--; else this.reserves -= 14;
+            if (this.eggCooldown <= 0 && sim.broodItems.length < 5 && (this.reserves >= 14 || sim.proteinStored >= 1 || sim.foodStored >= 1)) {
+                if (sim.proteinStored >= 1) sim.proteinStored--;
+                else if (sim.foodStored >= 1) sim.foodStored--;
+                else this.reserves -= 14;
                 sim.broodItems.push({ stage: "egg", progress: 0, isNanitic: true, zone: "humid" });
                 this.eggCooldown = sp.eggInterval * 0.7;
             }
         } else if (this.phase === "established") {
             const maxBrood = Math.min(28, 6 + Math.floor(sim.ants.length * 0.45));
-            const hasNutrition = sim.foodStored >= 1 || (sp.usesFungus && sim.fungusSize >= 6);
-            if (this.eggCooldown <= 0 && sim.broodItems.length < maxBrood && hasNutrition && sim.ants.length < sim.maxAnts) {
-                if (sim.foodStored >= 1) sim.foodStored--;
-                else if (sp.usesFungus && sim.fungusSize >= 6) sim.fungusSize = Math.max(4, sim.fungusSize - 0.5);
+            // Real nutritional ecology: Protein fuels eggs & brood (or Fungus for Atta / Ant-Bread seeds for Harvester)
+            const hasProtein = sim.proteinStored >= 1;
+            const hasFungus = sp.usesFungus && sim.fungusSize >= 6;
+            const hasAntBread = sp.hasBeard && sim.foodStored >= 2;
+            const hasEmergencyRes = this.reserves >= 28 && sim.foodStored >= 2;
+            if (this.eggCooldown <= 0 && sim.broodItems.length < maxBrood && sim.ants.length < sim.maxAnts && (hasProtein || hasFungus || hasAntBread || hasEmergencyRes)) {
+                if (hasProtein) sim.proteinStored--;
+                else if (hasFungus) sim.fungusSize = Math.max(4, sim.fungusSize - 0.5);
+                else if (hasAntBread) sim.foodStored = Math.max(0, sim.foodStored - 2);
+                else { this.reserves -= 10; sim.foodStored = Math.max(0, sim.foodStored - 2); }
                 sim.broodItems.push({ stage: "egg", progress: 0, isNanitic: false, zone: "humid" });
-                this.eggCooldown = sp.eggInterval;
+                this.eggCooldown = sp.eggInterval * (sim.hydration < 30 ? 1.55 : 1.0);
             }
         }
     }
 }
 
 class Ant {
-    constructor(col, row, caste, isNanitic = false, morphClass = null) {
+    constructor(col, row, caste, isNanitic = false, morphClass = null, species = null) {
         this.c = col; this.r = row; this.prevC = col; this.prevR = row; this.lastC = col; this.lastR = row;
-        this.caste = caste;                // 'nurse', 'digger', 'forager', 'major', 'replete'
-        this.morphClass = morphClass;      // 'minim', 'minor', 'media', 'major', 'replete', or null
+        this.caste = caste;
+        this.morphClass = morphClass;
         this.isNanitic = isNanitic;
-        this.age = 0; this.carrying = null; this.carriedBrood = null;
-        this.hitchhiker = false;           // Atta cephalotes Minim riding atop carried leaf!
-        this.crop = 0.55; this.trophTimer = 0; this.trophCooldown = 40;
+        this.age = 0;
+        this.maxAge = Ant.computeLifespan(caste, isNanitic, species);
+        this.starveTicks = 0;
+        this.dead = false;
+
+        this.carrying = null; // null, 'sugar', 'protein', 'water', 'dirt', 'waste', 'corpse', 'pupa'
+        this.carriedBrood = null;
+        this.hitchhiker = false;
+        this.crop = 0.65;
+        this.trophTimer = 0; this.trophCooldown = 40;
         this.dirX = Math.random() < 0.5 ? -1 : 1; this.digDirC = this.dirX; this.digDirR = 1;
         this.angle = 0; this.targetAngle = 0; this.moveProgress = Math.random(); this.legPhase = Math.random() * Math.PI * 2;
         this.seedPhase = Math.random() * 6.283;
         this.stuckTicks = 0; this.surfaceTimer = 0; this.restTimer = 0;
         this.guardInside = Math.random() < 0.45; this.gasterRaised = 0; this.alertTimer = 0;
         this.climbState = null; this.climbBranch = 0; this.climbT = 0; this.milkTimer = 0;
+        this.coopTarget = null; this.coopSlot = -1; this.coopRenderX = null; this.coopRenderY = null;
+    }
+
+    detachCoop() {
+        if (this.coopTarget) {
+            const idx = this.coopTarget.carriers.indexOf(this);
+            if (idx !== -1) this.coopTarget.carriers.splice(idx, 1);
+            this.coopTarget = null;
+            this.coopSlot = -1;
+            this.coopRenderX = null;
+            this.coopRenderY = null;
+        }
+    }
+
+    static computeLifespan(caste, isNanitic, species) {
+        const ls = (species && species.lifespans) || { nanitic: 8000, worker: 20000, major: 30000, replete: 45000 };
+        let base = ls.worker;
+        if (isNanitic) base = ls.nanitic;
+        else if (caste === "replete") base = ls.replete;
+        else if (caste === "major") base = ls.major;
+        return Math.round(base * (0.85 + Math.random() * 0.30));
     }
 
     getRenderScale(sp) {
@@ -816,6 +936,9 @@ class Ant {
     }
 
     getRenderPos(world) {
+        if (this.coopTarget && this.coopRenderX !== null) {
+            return { x: this.coopRenderX, y: this.coopRenderY };
+        }
         const cs = world.cellSize;
         if (this.climbState) {
             const base = world.getShrubBasePos();
@@ -828,13 +951,17 @@ class Ant {
 
     getTaskLabel(sim) {
         if (this.caste === "replete") return "Living Larder (Ceiling-Hung)";
+        if (this.coopTarget) return this.coopTarget.carriers.length >= this.coopTarget.minCarriers ? `Co-op Hauling ${this.coopTarget.label}! (${this.coopTarget.carriers.length}/${this.coopTarget.maxCarriers})` : `Recruiting Help to Haul ${this.coopTarget.label}`;
         if (sim.isInDiapause()) return "Diapause Cluster";
         if (this.trophTimer > 0) return "Trophallaxis Sharing";
         if (this.climbState === "milking") return "Drumming & Milking Aphids";
         if (this.climbState === "defending") return "Defending Aphid Shrub";
         if (this.climbState) return "Climbing Branch";
+        if (this.carrying === "corpse") return "Necrophoresis (Graveyard Burial)";
         if (this.carrying === "pupa") return `Sorting ${sim.species.spinsCocoons ? "Cocoon" : "Pupa"} to Dry Zone`;
-        if (this.carrying === "food") return this.hitchhiker ? "Hauling Leaf (+ Minim Guard!)" : "Hauling Food Home";
+        if (this.carrying === "protein") return "Hauling Protein Prey for Brood";
+        if (this.carrying === "water") return "Carrying Water Drop Home";
+        if (this.carrying === "sugar" || this.carrying === "food") return this.hitchhiker ? "Hauling Leaf (+ Minim Guard!)" : `Hauling ${sim.species.foodLabel} Home`;
         if (this.carrying === "dirt") return sim.species.nestType === "wood_log" ? "Clearing Sawdust Frass" : "Excavating Soil Clod";
         if (this.carrying === "waste") return "Hauling Refuse Out";
         if (this.gasterRaised > 0) return sim.species.heartGaster ? "Gaster-Flagging Mist!" : "Defensive Stinger/Spray!";
@@ -865,7 +992,7 @@ class Ant {
         } else if (this.climbState === "milking") {
             this.angle = lerpAngle(this.angle, bpos.angle + Math.sin(sim.simTime * 0.35) * 0.3, turnLerp);
             this.milkTimer -= stepScale;
-            if (this.milkTimer <= 0) { if (sim.aphidHoneydew > 0) { sim.aphidHoneydew--; this.carrying = "food"; this.crop = 1.0; } this.climbState = "down"; }
+            if (this.milkTimer <= 0) { if (sim.aphidHoneydew > 0) { sim.aphidHoneydew--; this.carrying = "sugar"; this.crop = 1.0; } this.climbState = "down"; }
         } else if (this.climbState === "defending") {
             this.angle = lerpAngle(this.angle, bpos.angle + Math.sin(sim.simTime * 0.4) * 0.35, turnLerp);
             if (!branchBug) { this.milkTimer -= stepScale; if (this.milkTimer <= 0) this.climbState = "down"; }
@@ -875,30 +1002,64 @@ class Ant {
                 this.climbT = 0; this.climbState = null;
                 this.c = world.aphidPlantCol; this.r = world.getSurfaceYCol(world.aphidPlantCol);
                 this.prevC = this.c; this.prevR = this.r; this.surfaceTimer = 0;
-                if (this.carrying === "food") world.depositPheromone(this.c, this.r, "food", 0.55);
+                if (this.carrying === "sugar") world.depositPheromone(this.c, this.r, "food", 0.55);
             }
         }
     }
 
     step(sim, stepScale) {
-        if (stepScale <= 0) return;
+        if (stepScale <= 0 || this.dead) return;
+        const inDiapause = sim.isInDiapause();
+
+        // Natural aging (drastically slowed in winter diapause, just like real overwintering ants!)
+        this.age += stepScale * (inDiapause ? 0.08 : 1.0);
+        if (this.age >= this.maxAge && !sim.world.entranceSealed && sim.ants.length > 3) {
+            this.dead = true;
+            return;
+        }
+
         if (this.caste === "replete") {
             this.prevC = this.c; this.prevR = this.r; this.moveProgress = 1; this.angle = Math.PI / 2;
             this.crop = Math.min(1.0, Math.max(0.35, 0.4 + sim.foodStored * 0.035));
             return;
         }
-        const inDiapause = sim.isInDiapause();
-        this.age += stepScale * (inDiapause ? 0.1 : 1.0);
-        this.crop = Math.max(0.05, this.crop - (inDiapause ? 0.00004 : 0.00028) * stepScale);
+
+        // Adult workers burn sugar/carbs from their social stomach (crop)
+        const dryBurn = sim.hydration < 25 ? 1.35 : 1.0;
+        this.crop = Math.max(0.0, this.crop - (inDiapause ? 0.00004 : 0.00024 * dryBurn) * stepScale);
+        if (this.crop <= 0.04) {
+            if (sim.foodStored > 0) {
+                this.crop = 0.72;
+                if (Math.random() < 0.18) sim.foodStored = Math.max(0, sim.foodStored - 1);
+                this.starveTicks = 0;
+            } else if (sim.species.usesFungus && sim.fungusSize > 4) {
+                this.crop = 0.68; this.starveTicks = 0;
+            } else {
+                this.starveTicks += stepScale;
+                if (this.starveTicks > 950 && sim.ants.length > 3) {
+                    this.dead = true; return;
+                }
+            }
+        } else {
+            this.starveTicks = Math.max(0, this.starveTicks - stepScale);
+        }
+
         if (this.gasterRaised > 0) this.gasterRaised = Math.max(0, this.gasterRaised - stepScale);
         if (this.alertTimer > 0) this.alertTimer = Math.max(0, this.alertTimer - stepScale);
         if (this.trophCooldown > 0) this.trophCooldown = Math.max(0, this.trophCooldown - stepScale);
         if (this.trophTimer > 0) { this.trophTimer = Math.max(0, this.trophTimer - stepScale); this.angle = lerpAngle(this.angle, this.targetAngle, 0.35); return; }
 
-        // Temporal polyethism (Note: Atta Minims stay inside tending the fungus garden!)
         if (this.caste === "nurse" && !this.carrying && !sim.world.entranceSealed && !inDiapause && this.age > 340 && this.morphClass !== "minim") {
             const diggers = sim.ants.filter((a) => a.caste === "digger").length;
             this.caste = diggers < Math.max(1, Math.floor(sim.ants.length * 0.34)) ? "digger" : "forager";
+        }
+        if (this.coopTarget) {
+            const isCold = sim.currentWx.tempF < 46 || sim.currentWx.isSnowing;
+            if (!sim.wildPrey.includes(this.coopTarget) || this.coopTarget.delivered || inDiapause || sim.isRainingNow() || isCold) {
+                this.detachCoop();
+            } else {
+                return; // Driven smoothly in lockstep by WildPrey.step()
+            }
         }
         if (this.climbState) { this._stepClimbing(sim, stepScale); return; }
 
@@ -950,7 +1111,61 @@ class Ant {
             this._finalizeStep(oldC, oldR, world); return;
         }
 
-        // Species-accurate combat defenses (Acrobat gaster mist, Camponotus formic acid spray, Solenopsis stinger!)
+        // Necrophoresis: Carry deceased nestmate out to the surface refuse graveyard!
+        if (this.carrying === "corpse") {
+            if (this.r >= world.surfaceRow) this._moveAlongField(world, world.distToSurface);
+            else if (Math.abs(this.c - world.refuseCol) <= 2) {
+                this.carrying = null;
+                sim.refusePileCount = Math.min(45, sim.refusePileCount + 1);
+                sim.stats.burials++;
+                if (sim.stats.burials === 1) {
+                    showToast("Necrophoresis! Worker buried a deceased nestmate at the graveyard.");
+                    sim.addJournal("First graveyard burial (necrophoresis) completed.");
+                }
+            } else this._tryStepSurface(world, Math.sign(world.refuseCol - this.c), sp);
+            this._finalizeStep(oldC, oldR, world); return;
+        }
+
+        // Pick up any nearby unclaimed corpse inside the nest
+        if (!this.carrying && this.caste !== "major" && sim.corpses.length > 0 && Math.random() < 0.35) {
+            const cIdx = sim.corpses.findIndex((cp) => Math.hypot(cp.c - this.c, cp.r - this.r) <= 4);
+            if (cIdx !== -1) {
+                sim.corpses.splice(cIdx, 1);
+                this.carrying = "corpse";
+                this._finalizeStep(oldC, oldR, world); return;
+            }
+        }
+
+        // Engage live wandering surface prey (Field Crickets & Darkling Beetles!)
+        if (this.r < world.surfaceRow && sim.wildPrey.length > 0) {
+            for (let i = 0; i < sim.wildPrey.length; i++) {
+                const wp = sim.wildPrey[i];
+                const distC = Math.abs(this.c - wp.c);
+                if (wp.alive) {
+                    const range = (sp.chemicalDefense || sp.formicSpray) ? 3.5 : 2.2;
+                    if (distC <= range) {
+                        this.alertTimer = 22;
+                        if (sp.chemicalDefense || sp.hasStinger) this.gasterRaised = 22;
+                        world.depositPheromone(this.c, this.r, "alarm", 0.38);
+                        world.depositPheromone(this.c, this.r, "food", 0.35);
+                        if (Math.random() < (this.caste === "major" ? 0.38 : 0.25)) {
+                            wp.hp -= (this.caste === "major" ? 3.6 : 1.9);
+                            wp.agitatedTimer = 35;
+                            if (sp.chemicalDefense) { sim.spawnChemicalMist(this.c, this.r, "#ebe15f"); sim.sound.playChemicalPuff(); }
+                            else if (sp.formicSpray && this.caste === "major") { sim.spawnChemicalMist(this.c, this.r, "#dcebff"); sim.sound.playChemicalPuff(); }
+                        }
+                        break;
+                    }
+                } else if (!this.carrying && !this.coopTarget && (this.caste === "forager" || this.caste === "major") && wp.carriers.length < wp.maxCarriers && distC <= 2.4) {
+                    if (wp.attachCarrier(this)) {
+                        world.depositPheromone(this.c, this.r, "food", 0.85);
+                        this._finalizeStep(oldC, oldR, world);
+                        return;
+                    }
+                }
+            }
+        }
+
         if (this.r < world.surfaceRow && sim.raiders.length > 0) {
             for (let i = 0; i < sim.raiders.length; i++) {
                 const rd = sim.raiders[i];
@@ -990,8 +1205,8 @@ class Ant {
             if (this.crop >= 0.45 && this.trophCooldown <= 0 && Math.hypot(this.c - world.queenCol, this.r - world.queenRow) <= 4) {
                 const larva = sim.broodItems.find((b) => b.stage === "larva");
                 if (larva && Math.random() < 0.16) {
-                    this.crop -= 0.18; this.trophTimer = 18; this.trophCooldown = 65;
-                    larva.progress = Math.min(0.99, larva.progress + 0.08);
+                    this.crop -= 0.16; this.trophTimer = 18; this.trophCooldown = 65;
+                    larva.progress = Math.min(0.99, larva.progress + (sim.proteinStored > 0 ? 0.11 : 0.06));
                     sim.spawnTrophallaxisFx(this.c * world.cellSize + 3, this.r * world.cellSize + 3); sim.stats.trophallaxis++;
                     return;
                 }
@@ -1015,7 +1230,12 @@ class Ant {
                 else this._wanderUnderground(world);
             } else {
                 if (this.r >= world.surfaceRow) this._moveAlongField(world, world.distToSurface);
-                else { if (Math.abs(this.c - world.nestCol) > 16 || Math.random() < 0.05) this.dirX *= -1; this._tryStepSurface(world, this.dirX, sp); }
+                else {
+                    const targetPrey = sim.wildPrey.find((p) => (p.alive && Math.abs(p.c - this.c) <= 18) || (!p.alive && p.carriers.length < p.maxCarriers && Math.abs(p.c - this.c) <= 18));
+                    if (targetPrey && Math.abs(targetPrey.c - this.c) > 1) this.dirX = Math.sign(targetPrey.c - this.c);
+                    else if (Math.abs(this.c - world.nestCol) > 16 || Math.random() < 0.05) this.dirX *= -1;
+                    this._tryStepSurface(world, this.dirX, sp);
+                }
             }
             this._finalizeStep(oldC, oldR, world); return;
         }
@@ -1054,18 +1274,20 @@ class Ant {
             this._finalizeStep(oldC, oldR, world); return;
         }
 
-        if (this.carrying === "food") {
+        const isHauling = (this.carrying === "sugar" || this.carrying === "food" || this.carrying === "protein" || this.carrying === "water");
+        if (isHauling) {
             world.depositPheromone(this.c, this.r, "food", 0.42);
-            const useSide = world.granaryCarved && world.distToGranary[world.idx(this.c, this.r)] < 65535;
+            const useSide = (this.carrying !== "protein" && this.carrying !== "water") && world.granaryCarved && world.distToGranary[world.idx(this.c, this.r)] < 65535;
             this._enterOrFollow(world, useSide ? world.distToGranary : world.distToQueen, sp);
             const tc = useSide ? world.granaryCol : world.queenCol, tr = useSide ? world.granaryRow : world.queenRow;
             if (Math.hypot(this.c - tc, this.r - tr) <= 4) {
-                this.carrying = null; this.hitchhiker = false; this.crop = 0.95; this.surfaceTimer = 0; this.restTimer = 16 + Math.floor(Math.random() * 16);
-                sim.deliverFood();
+                const delivered = this.carrying;
+                this.carrying = null; this.hitchhiker = false; this.crop = 0.95; this.surfaceTimer = 0; this.restTimer = 14 + Math.floor(Math.random() * 14);
+                sim.deliverFood(delivered);
                 if (sim.pendingWaste > 0) { sim.pendingWaste--; this.carrying = "waste"; }
             }
         } else {
-            const hasFoodOrAphids = sim.foods.length > 0 || (sp.tendsAphids && !isCold && sim.aphidHoneydew > 0);
+            const hasFoodOrAphids = sim.foods.length > 0 || sim.wildPrey.length > 0 || (sp.tendsAphids && !isCold && sim.aphidHoneydew > 0);
             const nightShelter = isNight && !sp.nocturnalForager && (sp.diurnalOnly || Math.random() < 0.72);
             const shouldShelter = isRaining || isCold || nightShelter || this.restTimer > 0 || (!hasFoodOrAphids && !activeLadybug && this.surfaceTimer > 35);
             if (shouldShelter) {
@@ -1082,20 +1304,32 @@ class Ant {
                 }
             } else {
                 this.surfaceTimer++; world.depositPheromone(this.c, this.r, "trail", 0.18);
-                if (sim.tryPickupFood(this.c, this.r)) {
-                    this.carrying = "food"; this.crop = 0.95; this.surfaceTimer = 0;
-                    // Real Atta cephalotes phorid-fly defense: hitchhiking Minim riding atop cut leaf!
-                    this.hitchhiker = !!(sp.usesFungus && Math.random() < 0.55);
+                const picked = sim.tryPickupFood(this.c, this.r);
+                if (picked) {
+                    this.carrying = picked; this.crop = 0.95; this.surfaceTimer = 0;
+                    this.hitchhiker = !!(sp.usesFungus && picked === "sugar" && Math.random() < 0.55);
                     world.depositPheromone(this.c, this.r, "food", 0.6); this._finalizeStep(oldC, oldR, world); return;
                 }
                 if (sp.tendsAphids && !isCold && Math.abs(this.c - world.aphidPlantCol) <= 1 && (activeLadybug || sim.aphidHoneydew > 0)) {
                     this.climbState = "up"; this.climbBranch = activeLadybug ? activeLadybug.branch : Math.floor(Math.random() * 3); this.climbT = 0.02; return;
                 }
+                const helpCarcass = sim.wildPrey.find((p) => !p.alive && p.carriers.length < p.maxCarriers);
+                const liveTarget = sim.wildPrey.find((p) => p.alive && Math.abs(p.c - this.c) <= 16);
                 if (activeLadybug && sp.tendsAphids) { if (world.aphidPlantCol !== this.c) this.dirX = Math.sign(world.aphidPlantCol - this.c); }
-                else if (sim.foods.length > 0 && Math.random() < 0.18) {
-                    let nearest = sim.foods[0], bestD = Math.abs(nearest.c - this.c);
-                    for (let i = 1; i < sim.foods.length; i++) { const d = Math.abs(sim.foods[i].c - this.c); if (d < bestD) { bestD = d; nearest = sim.foods[i]; } }
-                    if (nearest.c !== this.c) this.dirX = Math.sign(nearest.c - this.c);
+                else if (helpCarcass && Math.random() < 0.55) {
+                    if (Math.abs(helpCarcass.c - this.c) >= 1) this.dirX = Math.sign(helpCarcass.c - this.c);
+                } else if (liveTarget && Math.random() < 0.35) {
+                    if (Math.abs(liveTarget.c - this.c) >= 1) this.dirX = Math.sign(liveTarget.c - this.c);
+                } else if (sim.foods.length > 0 && Math.random() < 0.22) {
+                    // Prioritize water if colony is thirsty, or protein if protein is low!
+                    let targetFood = null;
+                    if (sim.hydration < 52) targetFood = sim.foods.find((f) => f.type === "water");
+                    if (!targetFood && sim.proteinStored < 3) targetFood = sim.foods.find((f) => f.type === "protein");
+                    if (!targetFood) {
+                        targetFood = sim.foods[0]; let bestD = Math.abs(targetFood.c - this.c);
+                        for (let i = 1; i < sim.foods.length; i++) { const d = Math.abs(sim.foods[i].c - this.c); if (d < bestD) { bestD = d; targetFood = sim.foods[i]; } }
+                    }
+                    if (targetFood && targetFood.c !== this.c) this.dirX = Math.sign(targetFood.c - this.c);
                 } else if (sp.tendsAphids && !isCold && sim.aphidHoneydew > 0 && Math.random() < 0.18) {
                     if (world.aphidPlantCol !== this.c) this.dirX = Math.sign(world.aphidPlantCol - this.c);
                 } else if (Math.random() < 0.03 || this.c <= 3 || this.c >= world.cols - 4) this.dirX *= -1;
@@ -1178,5 +1412,311 @@ class Ant {
             bestC = pick[0]; bestR = pick[1];
         }
         this.c = bestC; this.r = bestR;
+    }
+}
+
+
+/**
+ * Powder Blue Isopod (Porcellionides pruinosus) — Bioactive Clean-Up Crew!
+ * Patrols damp surface litter, refuse graveyards, and humid lower chambers, composting waste cleanly.
+ */
+class Isopod {
+    constructor(col, row, isUnderground = false) {
+        this.cFloat = col;
+        this.r = row;
+        this.isUnderground = isUnderground;
+        this.dir = Math.random() < 0.5 ? -1 : 1;
+        this.scale = 0.85 + Math.random() * 0.28;
+        this.legPhase = Math.random() * 6.28;
+        this.seed = Math.random() * 6.28;
+        this.grazingTimer = 0;
+        this.composted = 0;
+        this.x = col * 6 + 3;
+        this.y = row * 6 + 4;
+    }
+
+    step(sim, stepScale) {
+        if (stepScale <= 0) return;
+        const w = sim.world, cs = w.cellSize;
+        if (this.grazingTimer > 0) {
+            this.grazingTimer = Math.max(0, this.grazingTimer - stepScale);
+            this.legPhase += 0.08 * stepScale;
+            return;
+        }
+        const coldSlow = sim.isInDiapause() ? 0.25 : 1.0;
+        const spd = 0.036 * coldSlow * stepScale;
+        this.legPhase += 0.38 * coldSlow * stepScale;
+
+        if (!this.isUnderground) {
+            // Surface bioactive patrol: gently biased toward the refuse graveyard when waste exists!
+            if (sim.refusePileCount > 0 && Math.random() < 0.025) {
+                this.dir = Math.sign(w.refuseCol - this.cFloat) || this.dir;
+            }
+            const nextC = this.cFloat + this.dir * spd;
+            const colInt = Math.round(nextC);
+            if (colInt < 3 || colInt > w.cols - 4 || Math.abs(colInt - w.nestCol) <= 1) {
+                this.dir *= -1;
+            } else {
+                this.cFloat = nextC;
+                this.r = w.getSurfaceYCol(colInt);
+            }
+            this.x = this.cFloat * cs + cs * 0.5;
+            this.y = this.r * cs + cs * 0.78;
+
+            // Compost organic waste at the refuse pile!
+            if (sim.refusePileCount > 0 && Math.abs(this.cFloat - w.refuseCol) <= 2.4 && Math.random() < 0.018 * stepScale) {
+                sim.refusePileCount = Math.max(0, sim.refusePileCount - 1);
+                this.composted++;
+                sim.stats.wasteComposted++;
+                this.grazingTimer = 45;
+                if (sim.stats.wasteComposted === 1) {
+                    sim.addJournal("Bioactive Powder Blue Isopods began composting surface refuse.");
+                }
+            }
+        } else {
+            // Underground humid chamber patrol (Queen chamber, deep chamber, or fungus garden)
+            const anchorC = (sim.species.usesRepletes && w.deepCarved) ? w.deepCol : ((sim.species.usesFungus && w.granaryCarved) ? w.granaryCol : w.queenCol);
+            const anchorR = (sim.species.usesRepletes && w.deepCarved) ? w.deepRow : ((sim.species.usesFungus && w.granaryCarved) ? w.granaryRow : w.queenRow);
+            if (anchorR < w.surfaceRow) {
+                this.isUnderground = false;
+                this.r = w.getSurfaceYCol(Math.round(this.cFloat));
+                return;
+            }
+            const nextC = this.cFloat + this.dir * spd;
+            const nc = Math.round(nextC);
+            // Find chamber floor at column nc
+            let floorR = anchorR;
+            for (let dr = -2; dr <= 3; dr++) {
+                const tr = anchorR + dr;
+                if (w.inBounds(nc, tr) && w.cells[w.idx(nc, tr)] === 0 && (tr + 1 >= w.rows - 1 || w.cells[w.idx(nc, tr + 1)] !== 0)) {
+                    floorR = tr; break;
+                }
+            }
+            if (Math.abs(nc - anchorC) > 4 || !w.inBounds(nc, floorR) || w.cells[w.idx(nc, floorR)] !== 0) {
+                this.dir *= -1;
+            } else {
+                this.cFloat = nextC;
+                this.r = floorR;
+            }
+            this.x = this.cFloat * cs + cs * 0.5;
+            this.y = this.r * cs + cs * 0.78;
+
+            // Quietly decompose neglected old underground corpses or organic crumbs
+            if (sim.corpses.length > 0 && Math.random() < 0.015 * stepScale) {
+                const cIdx = sim.corpses.findIndex((cp) => Math.hypot(cp.c - this.cFloat, cp.r - this.r) <= 3.5 && (cp.timer || 0) > 20);
+                if (cIdx !== -1) {
+                    sim.corpses.splice(cIdx, 1);
+                    this.composted++;
+                    sim.stats.wasteComposted++;
+                    this.grazingTimer = 40;
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Tiny White Springtail (Collembola) — Bioactive Mold-Grazing Micro-Fauna!
+ * Hops with its spring-loaded furcula around humid chambers and boosts brood hygiene.
+ */
+class Springtail {
+    constructor(col, row) {
+        this.cFloat = col;
+        this.r = row;
+        this.dir = Math.random() < 0.5 ? -1 : 1;
+        this.hopT = 0;
+        this.hopHeight = 4.0;
+        this.hopCooldown = 30 + Math.random() * 90;
+        this.x = col * 6 + 3;
+        this.y = row * 6 + 4;
+    }
+
+    step(sim, stepScale) {
+        if (stepScale <= 0) return;
+        const w = sim.world, cs = w.cellSize;
+        const hasUnder = w.queenRow >= w.surfaceRow + 2;
+        const anchorC = hasUnder ? ((sim.species.usesFungus && w.granaryCarved && Math.random() < 0.5) ? w.granaryCol : w.queenCol) : w.refuseCol;
+        const anchorR = hasUnder ? w.queenRow : w.getSurfaceYCol(w.refuseCol);
+
+        // Gently relocate into the humid royal cell once the Queen carves it
+        if (hasUnder && this.r < w.surfaceRow) {
+            this.cFloat = w.queenCol + (Math.random() - 0.5) * 4;
+            this.r = w.queenRow;
+        }
+
+        if (this.hopT > 0) {
+            this.hopT += 0.09 * stepScale;
+            this.cFloat += this.dir * 0.14 * stepScale;
+            if (this.hopT >= 1.0) { this.hopT = 0; this.hopCooldown = 45 + Math.random() * 110; }
+        } else {
+            this.hopCooldown -= stepScale;
+            this.cFloat += this.dir * 0.018 * stepScale;
+            if (this.hopCooldown <= 0 && !sim.isInDiapause()) {
+                this.hopT = 0.01;
+                this.hopHeight = 3.2 + Math.random() * 2.8;
+                if (Math.random() < 0.45) this.dir *= -1;
+            }
+        }
+
+        const nc = Math.round(this.cFloat);
+        if (hasUnder) {
+            if (Math.abs(nc - w.queenCol) > 4 || !w.inBounds(nc, this.r) || w.cells[w.idx(nc, this.r)] !== 0) {
+                this.dir *= -1;
+                this.cFloat = Math.max(w.queenCol - 4, Math.min(w.queenCol + 4, this.cFloat));
+            }
+        } else {
+            if (nc < 3 || nc > w.cols - 4) { this.dir *= -1; this.cFloat = Math.max(3, Math.min(w.cols - 4, this.cFloat)); }
+            this.r = w.getSurfaceYCol(Math.round(this.cFloat));
+        }
+        this.x = this.cFloat * cs + cs * 0.5;
+        this.y = this.r * cs + cs * 0.80;
+    }
+}
+
+/**
+ * Live Wandering Surface Prey & Subdued Heavy Carcass (Field Cricket / Darkling Beetle)
+ * Requires 2-4 ants cooperating in formation to drag back to the nest entrance for a huge Protein feast!
+ */
+class WildPrey {
+    constructor(col, row, kind = "cricket") {
+        this.kind = kind === "beetle" ? "beetle" : "cricket";
+        this.label = this.kind === "beetle" ? "Darkling Beetle" : "Field Cricket";
+        this.cFloat = col;
+        this.c = Math.round(col);
+        this.r = row;
+        this.dir = Math.random() < 0.5 ? -1 : 1;
+        this.maxHp = this.kind === "beetle" ? 44 : 34;
+        this.hp = this.maxHp;
+        this.alive = true;
+        this.delivered = false;
+        this.rewardProtein = this.kind === "beetle" ? 10 : 8;
+        this.rewardSugar = 2;
+        this.minCarriers = 2;
+        this.maxCarriers = 4;
+        this.carriers = [];
+        this.scale = this.kind === "beetle" ? 1.15 : 1.18;
+        this.legPhase = Math.random() * 6.28;
+        this.seed = Math.random() * 6.28;
+        this.hopT = 0;
+        this.hopCooldown = 60 + Math.random() * 120;
+        this.agitatedTimer = 0;
+        this.decayTimer = 0;
+        this.x = col * 6 + 3;
+        this.y = row * 6 + 4;
+    }
+
+    attachCarrier(ant) {
+        if (this.alive || this.delivered || this.carriers.length >= this.maxCarriers) return false;
+        if (this.carriers.includes(ant)) return true;
+        this.carriers.push(ant);
+        ant.coopTarget = this;
+        ant.coopSlot = this.carriers.length - 1;
+        return true;
+    }
+
+    step(sim, stepScale) {
+        if (stepScale <= 0 || this.delivered) return;
+        const w = sim.world, cs = w.cellSize;
+
+        if (this.alive) {
+            if (this.hp <= 0) {
+                this.alive = false;
+                this.hp = 0;
+                this.hopT = 0;
+                w.depositPheromone(this.c, this.r, "food", 0.95);
+                sim.sound.playClick(500);
+                if (sim.stats.coopHauls === 0) {
+                    showToast(`${this.label} subdued! Workers recruiting teammates to haul it!`);
+                }
+                return;
+            }
+            if (this.agitatedTimer > 0) this.agitatedTimer = Math.max(0, this.agitatedTimer - stepScale);
+            const spd = (this.kind === "cricket" ? 0.055 : 0.042) * (this.agitatedTimer > 0 ? 1.45 : 1.0) * stepScale;
+            this.legPhase += (this.agitatedTimer > 0 ? 0.55 : 0.34) * stepScale;
+
+            if (this.kind === "cricket") {
+                if (this.hopT > 0) {
+                    this.hopT += 0.065 * stepScale;
+                    this.cFloat += this.dir * 0.16 * stepScale;
+                    if (this.hopT >= 1.0) { this.hopT = 0; this.hopCooldown = 90 + Math.random() * 150; }
+                } else {
+                    this.hopCooldown -= stepScale * (this.agitatedTimer > 0 ? 2.2 : 1.0);
+                    this.cFloat += this.dir * spd;
+                    if (this.hopCooldown <= 0) this.hopT = 0.01;
+                }
+            } else {
+                this.cFloat += this.dir * spd;
+            }
+
+            if (this.cFloat < 4) { this.cFloat = 4; this.dir = 1; }
+            else if (this.cFloat > w.cols - 5) { this.cFloat = w.cols - 5; this.dir = -1; }
+            else if (Math.random() < 0.006 * stepScale) this.dir *= -1;
+
+            this.c = Math.round(this.cFloat);
+            this.r = w.getSurfaceYCol(this.c);
+            this.x = this.cFloat * cs + cs * 0.5;
+            this.y = this.r * cs + cs * 0.72;
+            return;
+        }
+
+        // SUBDUED HEAVY CARCASS — Cooperative Multi-Ant Hauling Physics!
+        for (let i = this.carriers.length - 1; i >= 0; i--) {
+            const a = this.carriers[i];
+            if (!a || a.dead || !sim.ants.includes(a) || a.coopTarget !== this) {
+                if (a && a.coopTarget === this) { a.coopTarget = null; a.coopRenderX = null; a.coopRenderY = null; }
+                this.carriers.splice(i, 1);
+            }
+        }
+
+        const nCarriers = this.carriers.length;
+        const pullDir = Math.sign(w.nestCol - this.cFloat) || 1;
+        this.dir = pullDir;
+
+        if (nCarriers > 0) {
+            this.decayTimer = 0;
+            // Continuously pulse recruitment trail so nearby workers rush over to help!
+            if (Math.random() < 0.18 * stepScale) {
+                w.depositPheromone(this.c, this.r, "food", 0.85);
+            }
+            let haulSpd = 0;
+            if (nCarriers === 1) haulSpd = 0.004 * stepScale; // Heroic tug while recruiting help
+            else haulSpd = (0.032 + (nCarriers - 2) * 0.016) * stepScale;
+
+            this.cFloat += pullDir * haulSpd;
+            this.cFloat = Math.max(3, Math.min(w.cols - 4, this.cFloat));
+            this.c = Math.round(this.cFloat);
+            this.r = w.getSurfaceYCol(this.c);
+        } else {
+            this.decayTimer += stepScale;
+            if (this.decayTimer > 3600) { this.delivered = true; return; }
+        }
+
+        this.x = this.cFloat * cs + cs * 0.5;
+        this.y = this.r * cs + cs * 0.72;
+
+        // Position each latched carrier cleanly around the heavy carcass facing the pull direction!
+        const slotOffsets = [
+            { dx:  pullDir * 6.8, dy: 0.4 },
+            { dx: -pullDir * 6.8, dy: 0.4 },
+            { dx:  pullDir * 3.1, dy: 1.5 },
+            { dx: -pullDir * 3.1, dy: 1.5 }
+        ];
+        for (let i = 0; i < this.carriers.length; i++) {
+            const a = this.carriers[i];
+            const off = slotOffsets[i % slotOffsets.length];
+            a.coopSlot = i;
+            a.c = this.c; a.r = this.r; a.prevC = this.c; a.prevR = this.r; a.moveProgress = 1;
+            a.angle = pullDir > 0 ? 0 : Math.PI;
+            a.targetAngle = a.angle;
+            a.legPhase += (nCarriers >= this.minCarriers ? 0.52 : 0.24) * stepScale;
+            a.coopRenderX = this.x + off.dx;
+            a.coopRenderY = this.y + off.dy;
+        }
+
+        // Delivered to nest entrance!
+        if (nCarriers >= 1 && Math.abs(this.cFloat - w.nestCol) <= 1.8) {
+            this.delivered = true;
+            sim.deliverHeavyPrey(this);
+        }
     }
 }

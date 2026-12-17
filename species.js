@@ -1,4 +1,4 @@
-// File: /ant_colony_web/species.js | Version: 3.0.1
+// File: /ant_colony_web/species.js | Version: 3.2.0
 // Real myrmecological morphology, caste polymorphism, defense traits, and native habitat climate profiles.
 
 const SEASON_DEFS = {
@@ -39,7 +39,9 @@ const SPECIES_CONFIG = {
         scientific: "Crematogaster cerasi",
         subfamily: "Myrmicinae",
         waistNodes: 2,
-        dorsalGasterAttach: true,         // Diagnostic Crematogaster trait: postpetiole meets top of gaster
+        dorsalGasterAttach: true,
+        thoraxProfile: "stepped", antClub: false, hydrationDrain: 0.48,
+        lifespans: { nanitic: 16000, worker: 38000, major: 52000, replete: 84000 },         // Diagnostic Crematogaster trait: postpetiole meets top of gaster
         foodLabel: "Dew",
         nestType: "carton_stump",
         habitat: PA_HABITAT,
@@ -66,12 +68,12 @@ const SPECIES_CONFIG = {
         foodColor: "#a8f263",
         gloss: 0.78,
         morph: {
-            headRx: 1.25, headRy: 1.15,
-            thoraxRx: 1.28, thoraxRy: 0.80,
-            gasterRx: 1.95, gasterRy: 1.50,
-            legSpan: 3.1, legWidth: 0.72,
-            eyeSize: 0.36, antLen: 0.82,
-            thoraxArch: 0.0, bilobedMajorHead: false
+            headRx: 1.26, headRy: 1.18, headShape: "cordate",
+            thoraxLen: 1.32, thoraxW: 0.86,
+            gasterLen: 2.35, gasterW: 1.55,
+            legFront: 0.92, legMid: 1.00, legRear: 1.28, legSpread: 0.96, legWidth: 0.56,
+            eyeRx: 0.36, eyeRy: 0.22, antLen: 0.80,
+            bilobedMajorHead: false
         },
         soilPalette: [null, "#4f3a25", "#3f2c1b", "#2e1f13", "#64696e", "#876949", "#9e815f", "#66472c"],
         speed: 0.18, digChance: 0.25, eggInterval: 110, broodDuration: 145, majorUnlockAt: 999, majorRatio: 0.0,
@@ -89,6 +91,8 @@ const SPECIES_CONFIG = {
     carpenter: {
         name: "Carpenter",
         scientific: "Camponotus pennsylvanicus",
+        thoraxProfile: "arched", antClub: false, hydrationDrain: 0.46,
+        lifespans: { nanitic: 19000, worker: 50000, major: 72000, replete: 84000 },
         subfamily: "Formicinae",
         waistNodes: 1,                    // Single flattened upright petiole scale
         dorsalGasterAttach: false,
@@ -105,24 +109,24 @@ const SPECIES_CONFIG = {
         defenseType: "Crushing mandibles + formic acid spray",
         anatomySummary: "1-node petiole scale, satin jet-black chitin, arched thorax, pale golden gaster hair bands, broad Majors",
         sizeMm: { queen: "16–18 mm", minor: "6–8 mm", media: "8–10 mm", major: "10–13 mm", nanitic: "5.5–6.5 mm", male: "9 mm" },
-        headColor: "#1b1919",
-        headShade: "#0b0a0a",
-        thoraxColor: "#171515",
-        gasterColor: "#100f0f",
-        gasterSheen: "rgba(230, 224, 200, 0.30)",
-        legColor: "#1c1716",
-        tarsiColor: "#423228",
+        headColor: "#262323",
+        headShade: "#0c0b0b",
+        thoraxColor: "#211e1e",
+        gasterColor: "#161414",
+        gasterSheen: "rgba(235, 228, 205, 0.36)",
+        legColor: "#2b2422",
+        tarsiColor: "#5e4838",
         soldierColor: "#121010",
         queenColor: "#211e1d",
         foodColor: "#f2c85b",
         gloss: 0.65,
         morph: {
-            headRx: 1.38, headRy: 1.24,
-            thoraxRx: 1.56, thoraxRy: 0.90,
-            gasterRx: 2.08, gasterRy: 1.42,
-            legSpan: 3.7, legWidth: 0.84,
-            eyeSize: 0.30, antLen: 0.96,
-            thoraxArch: 0.25, bilobedMajorHead: true
+            headRx: 1.42, headRy: 1.30, headShape: "subcordate",
+            thoraxLen: 1.62, thoraxW: 1.04,
+            gasterLen: 2.60, gasterW: 1.54,
+            legFront: 1.06, legMid: 1.16, legRear: 1.52, legSpread: 1.10, legWidth: 0.68,
+            eyeRx: 0.36, eyeRy: 0.21, antLen: 0.96,
+            bilobedMajorHead: true
         },
         soilPalette: [null, "#6e4e2d", "#5c3f22", "#472f17", "#4f4a45", "#c9ab7c", "#7d5b37", "#87633c"],
         speed: 0.145, digChance: 0.24, eggInterval: 130, broodDuration: 165, majorUnlockAt: 8, majorRatio: 0.26,
@@ -140,6 +144,8 @@ const SPECIES_CONFIG = {
     harvester: {
         name: "Harvester",
         scientific: "Pogonomyrmex barbatus",
+        thoraxProfile: "stepped", antClub: false, hydrationDrain: 0.68,
+        lifespans: { nanitic: 18000, worker: 46000, major: 64000, replete: 84000 },
         subfamily: "Myrmicinae",
         waistNodes: 2,
         dorsalGasterAttach: false,
@@ -183,12 +189,12 @@ const SPECIES_CONFIG = {
         foodColor: "#e6c75c",
         gloss: 0.35,
         morph: {
-            headRx: 1.46, headRy: 1.32,   // Stout square boxy head
-            thoraxRx: 1.38, thoraxRy: 0.92,
-            gasterRx: 1.88, gasterRy: 1.32,
-            legSpan: 3.3, legWidth: 0.88,
-            eyeSize: 0.32, antLen: 0.76,
-            thoraxArch: 0.08, bilobedMajorHead: false
+            headRx: 1.48, headRy: 1.40, headShape: "boxy",
+            thoraxLen: 1.44, thoraxW: 0.96,
+            gasterLen: 2.38, gasterW: 1.40,
+            legFront: 0.98, legMid: 1.08, legRear: 1.38, legSpread: 1.02, legWidth: 0.66,
+            eyeRx: 0.34, eyeRy: 0.21, antLen: 0.76,
+            bilobedMajorHead: false
         },
         soilPalette: [null, "#85623d", "#6e4e2e", "#543a21", "#8c877c", "#9e7b52", "#a8865d", "#755331"],
         speed: 0.165, digChance: 0.28, eggInterval: 120, broodDuration: 155, majorUnlockAt: 13, majorRatio: 0.20,
@@ -206,6 +212,8 @@ const SPECIES_CONFIG = {
     honeypot: {
         name: "Honeypot",
         scientific: "Myrmecocystus mexicanus",
+        thoraxProfile: "arched", antClub: false, hydrationDrain: 0.76,
+        lifespans: { nanitic: 17000, worker: 42000, major: 56000, replete: 96000 },
         subfamily: "Formicinae",
         waistNodes: 1,
         dorsalGasterAttach: false,
@@ -249,12 +257,12 @@ const SPECIES_CONFIG = {
         foodColor: "#ffd84a",
         gloss: 0.55,
         morph: {
-            headRx: 1.18, headRy: 1.05,   // Slender oval desert head
-            thoraxRx: 1.48, thoraxRy: 0.72,
-            gasterRx: 1.75, gasterRy: 1.18,
-            legSpan: 4.5, legWidth: 0.62, // Tall spindly legs keep body off hot desert sand
-            eyeSize: 0.44, antLen: 1.04,  // Oversized black eyes for dusk/night vision
-            thoraxArch: 0.12, bilobedMajorHead: false
+            headRx: 1.24, headRy: 1.02, headShape: "slender",
+            thoraxLen: 1.56, thoraxW: 0.74,
+            gasterLen: 2.15, gasterW: 1.22,
+            legFront: 1.24, legMid: 1.40, legRear: 1.82, legSpread: 1.28, legWidth: 0.46,
+            eyeRx: 0.46, eyeRy: 0.28, antLen: 1.04,
+            bilobedMajorHead: false
         },
         soilPalette: [null, "#a37b4b", "#8a6338", "#6b4b28", "#9e9689", "#ba9464", "#c29c6b", "#8f693e"],
         speed: 0.20, digChance: 0.26, eggInterval: 120, broodDuration: 155, majorUnlockAt: 999, majorRatio: 0.0,
@@ -272,6 +280,8 @@ const SPECIES_CONFIG = {
     leafcutter: {
         name: "Leafcutter",
         scientific: "Atta cephalotes",
+        thoraxProfile: "spiny", antClub: false, hydrationDrain: 0.34,
+        lifespans: { nanitic: 17000, worker: 42000, major: 64000, replete: 84000 },
         subfamily: "Myrmicinae",
         waistNodes: 2,
         dorsalGasterAttach: false,
@@ -315,12 +325,12 @@ const SPECIES_CONFIG = {
         foodColor: "#57d95b",
         gloss: 0.15,
         morph: {
-            headRx: 1.38, headRy: 1.28,
-            thoraxRx: 1.44, thoraxRy: 0.85,
-            gasterRx: 1.80, gasterRy: 1.28,
-            legSpan: 3.9, legWidth: 0.78,
-            eyeSize: 0.28, antLen: 0.88,
-            thoraxArch: 0.0, bilobedMajorHead: true
+            headRx: 1.40, headRy: 1.34, headShape: "bilobed",
+            thoraxLen: 1.46, thoraxW: 0.88,
+            gasterLen: 2.15, gasterW: 1.36,
+            legFront: 1.16, legMid: 1.30, legRear: 1.68, legSpread: 1.20, legWidth: 0.56,
+            eyeRx: 0.30, eyeRy: 0.19, antLen: 0.88,
+            bilobedMajorHead: true
         },
         soilPalette: [null, "#4a3824", "#3b2a19", "#2b1d11", "#5c6064", "#6b4d32", "#7a5e42", "#523a22"],
         speed: 0.155, digChance: 0.24, eggInterval: 120, broodDuration: 155, majorUnlockAt: 9, majorRatio: 0.22,
@@ -338,6 +348,8 @@ const SPECIES_CONFIG = {
     fire: {
         name: "Fire Ant",
         scientific: "Solenopsis invicta",
+        thoraxProfile: "stepped", antClub: true, hydrationDrain: 0.54,
+        lifespans: { nanitic: 13000, worker: 31000, major: 46000, replete: 72000 },
         subfamily: "Myrmicinae",
         waistNodes: 2,
         dorsalGasterAttach: false,
@@ -382,12 +394,12 @@ const SPECIES_CONFIG = {
         foodColor: "#f7c954",
         gloss: 0.72,
         morph: {
-            headRx: 1.24, headRy: 1.12,
-            thoraxRx: 1.32, thoraxRy: 0.76,
-            gasterRx: 1.85, gasterRy: 1.22,
-            legSpan: 3.15, legWidth: 0.70,
-            eyeSize: 0.30, antLen: 0.78,
-            thoraxArch: 0.14, bilobedMajorHead: false
+            headRx: 1.22, headRy: 1.10, headShape: "oval",
+            thoraxLen: 1.34, thoraxW: 0.78,
+            gasterLen: 2.28, gasterW: 1.24,
+            legFront: 0.94, legMid: 1.02, legRear: 1.32, legSpread: 0.96, legWidth: 0.52,
+            eyeRx: 0.30, eyeRy: 0.19, antLen: 0.76,
+            bilobedMajorHead: false
         },
         soilPalette: [null, "#63462c", "#4d341f", "#382415", "#6e7276", "#805c3b", "#8a6847", "#5c4028"],
         speed: 0.21, digChance: 0.34, eggInterval: 88, broodDuration: 118, majorUnlockAt: 9, majorRatio: 0.30,

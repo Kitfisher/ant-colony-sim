@@ -1,7 +1,7 @@
 {
   "name": "Autonomous Ant Colony Sim",
   "short_name": "Ant Colony",
-  "description": "Modular biologically authentic ant colony simulator (v3.0.0) with species-accurate ant anatomy, alternating tripod gait, polymorphic castes, hitchhiking leafcutter minims, ceiling-hanging honeypot repletes, live Open-Meteo habitat weather, interactive Inspector, and Nuptial Flights.",
+  "description": "Biologically authentic modular ant colony simulator (v3.2.0) with Bioactive Clean-Up Crew (Powder Blue Isopods & White Springtails), live wandering surface prey (Field Crickets & Darkling Beetles), Cooperative Multi-Ant Heavy-Prey Hauling, true Side-Profile & Dorsal ant rendering, rounded organic soil tunnels with forked roots, Sugar/Protein/Water ecology, worker aging & necrophoresis graveyards, live Open-Meteo habitat weather, Field Journal, and JSON cross-device save transfer.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
