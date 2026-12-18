@@ -1,4 +1,4 @@
-<!-- File: /ant_colony_web/index.html | Version: 3.6.0 -->
+<!-- File: /ant_colony_web/index.html | Version: 3.6.1 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="./manifest.json">
     <link rel="stylesheet" href="./styles.css">
-    <title>Ant Colony Sim v3.6.0</title>
+    <title>Ant Colony Sim v3.6.1</title>
 </head>
 <body>
 
@@ -37,7 +37,10 @@
             <span><i class="leg-dot" style="background:#46afff;"></i>Trail</span>
             <span><i class="leg-dot" style="background:#ff5f46;"></i>Alarm</span>
         </div>
-        <div id="sleep-pill" title="Tap to open Sleep Sanctuary">&#127769; 30:00</div>
+        <div id="sleep-bar">
+            <div id="sleep-pill" title="Tap to open Sleep Sanctuary">&#127769; 30:00</div>
+            <button id="btn-stop-bedtime-float" class="hidden" title="Stop Bedtime Mode &amp; restore previous configuration">Stop Bedtime</button>
+        </div>
         <div id="pause-banner">PAUSED &bull; Tap to Resume</div>
 
         <div id="food-subbar">
@@ -123,9 +126,9 @@
     </div>
 
     <div id="help-modal" class="modal hidden">
-        <h1>Biology &amp; Terrarium Guide (v3.6.0)</h1>
+        <h1>Biology &amp; Terrarium Guide (v3.6.1)</h1>
         <div class="help-list">
-            <div><b>Sleep Sanctuary Pro &amp; Sleep Timer (NEW):</b> Tap <b>Audio</b> (top bar) or <b>Menu &rarr; Sleep Sanctuary</b> for a live <b>4-Layer Procedural Mixer</b> (<b>Earth Hum</b>, <b>Gentle Rain</b>, <b>Night Crickets</b>, <b>Soil Rustle</b>), adjustable <b>Red-Light Dimmer</b> depth, hypnotic <b>Auto-Camera Drift</b> gently panning between chambers, clutter-free <b>Zen Clean View</b>, and a <b>15m&ndash;90m Sleep Timer</b> (+15m extend) with a smooth <b>60-second fade-out</b> &amp; Screen Wake Lock release.</div>
+            <div><b>Sleep Sanctuary Pro &amp; Customizable Bedtime Mode (NEW):</b> Tap <b>Audio</b> (top bar) or <b>Menu &rarr; Sleep Sanctuary</b> to launch your customized <b>Bedtime Mode</b> or tap <b>Stop Bedtime Mode</b> (in-drawer or top floating pill) to revert cleanly to your previous daytime speed, lighting, HUD, camera &amp; audio! Customize every Bedtime default (sound preset or custom 4-layer mix, timer, pace, Dim Depth, Auto-Drift, Zen Clean, and Auto-Pause) via <b>Customize Bedtime</b> or <b>Save Current as Default</b>.</div>
             <div><b>Myrmecology Field Badges (NEW):</b> Unlock <b>12 Field Badges</b> across all 3 Terrarium Rack slots (accessible in <b>Menu &rarr; Field Badges</b>). In Sleep Mode, badge unlocks stay silent so nothing disturbs your rest.</div>
             <div><b>Offline Idle Catch-Up (NEW):</b> All <b>3 Terrarium Slots</b> continue living while you are away or playing another slot! Returning after <b>2+ minutes</b> (up to a safe 24h cap) simulates brood eclosion, foraging, co-op prey hauling, and Isopod composting—with a <b>Welcome Back Report</b> and automatic safety floors so colonies never starve or dry out overnight.</div>
             <div><b>Recalibrated 6-Tier Speed (NEW):</b> Natural realism pace is now the default <b>1x (Normal)</b> (formerly 0.5x), with <b>0.5x (Chill)</b> below and <b>2x, 4x, 8x (Turbo), and 16x (Hyper)</b> above!</div>
@@ -211,11 +214,71 @@
     <div id="sleep-modal" class="modal hidden">
         <div class="sleep-card">
             <h1>Sleep Sanctuary Pro</h1>
-            <div class="sleep-sub">Live 4-layer procedural formicarium mixer, gentle chamber auto-drift, Red-Light Dimmer &amp; 60s fade-out timer.</div>
+            <div class="sleep-sub">Live 4-layer procedural formicarium mixer, gentle chamber auto-drift, Red-Light Dimmer &amp; customizable Bedtime Mode.</div>
 
-            <button class="log-action-btn sleep-cta" id="btn-quick-sleep" style="max-width:none;margin-bottom:8px;">Start Bedtime Mode (Cozy + Drift + Dim + 30m)</button>
+            <button class="log-action-btn sleep-cta" id="btn-quick-sleep" style="max-width:none;margin-bottom:6px;">
+                Start Bedtime Mode
+                <span class="cta-sub" id="bedtime-cta-summary">Cozy &bull; 30m &bull; Dim 62% &bull; Drift &bull; Zen &bull; 0.5x</span>
+            </button>
+            <button class="log-action-btn stop-bedtime-cta hidden" id="btn-stop-bedtime">
+                Stop Bedtime Mode (Restore Previous)
+                <span class="cta-sub" id="bedtime-revert-summary">Reverts to previous daytime configuration</span>
+            </button>
 
-            <div class="sleep-sec-lbl">Quick Presets <span id="sleep-preset-status">Off</span></div>
+            <div class="bedtime-cfg-bar">
+                <button class="bedtime-cfg-btn" id="btn-toggle-custom">Customize Bedtime &#9662;</button>
+                <button class="bedtime-cfg-btn capture" id="btn-save-bedtime-now">Save Live as Bedtime</button>
+            </div>
+
+            <div id="bedtime-custom-panel" class="hidden">
+                <div class="cfg-hdr">
+                    <span>My Bedtime Mode Defaults</span>
+                    <button class="cfg-reset-btn" id="btn-reset-bedtime-cfg">Reset Defaults</button>
+                </div>
+
+                <div class="cfg-lbl">Bedtime Sound</div>
+                <div class="cfg-row">
+                    <button class="cfg-pill" data-cfg-preset="cozy">Cozy</button>
+                    <button class="cfg-pill" data-cfg-preset="rain">Rain</button>
+                    <button class="cfg-pill" data-cfg-preset="earth">Earth</button>
+                    <button class="cfg-pill" data-cfg-preset="crickets">Crickets</button>
+                    <button class="cfg-pill" data-cfg-preset="custom">Custom</button>
+                    <button class="cfg-pill" data-cfg-preset="off">Silent</button>
+                </div>
+
+                <div class="cfg-lbl">Bedtime Timer</div>
+                <div class="cfg-row">
+                    <button class="cfg-pill" data-cfg-timer="0">Off</button>
+                    <button class="cfg-pill" data-cfg-timer="15">15m</button>
+                    <button class="cfg-pill" data-cfg-timer="30">30m</button>
+                    <button class="cfg-pill" data-cfg-timer="45">45m</button>
+                    <button class="cfg-pill" data-cfg-timer="60">60m</button>
+                    <button class="cfg-pill" data-cfg-timer="90">90m</button>
+                </div>
+
+                <div class="cfg-lbl">Bedtime Simulation Pace</div>
+                <div class="cfg-row">
+                    <button class="cfg-pill" data-cfg-speed="0">0.5x Chill</button>
+                    <button class="cfg-pill" data-cfg-speed="1">1x Normal</button>
+                    <button class="cfg-pill" data-cfg-speed="-1">Keep Current</button>
+                </div>
+
+                <div class="mix-row" style="margin-top:5px;">
+                    <span class="mix-lbl">Bedtime Dim</span>
+                    <input type="range" id="cfg-dim-slider" min="20" max="90" value="62">
+                    <span class="mix-val" id="cfg-dim-val">62%</span>
+                </div>
+
+                <div class="cfg-toggles">
+                    <button class="cfg-tog" id="cfg-tog-dim">Red Dim: On</button>
+                    <button class="cfg-tog" id="cfg-tog-drift">Auto-Drift: On</button>
+                    <button class="cfg-tog" id="cfg-tog-zen">Zen Clean: On</button>
+                    <button class="cfg-tog" id="cfg-tog-quiet">Quiet Clicks: On</button>
+                    <button class="cfg-tog full" id="cfg-tog-autopause">Pause Colony When Timer Ends: On</button>
+                </div>
+            </div>
+
+            <div class="sleep-sec-lbl">Live Sound Presets <span id="sleep-preset-status">Off</span></div>
             <div class="sleep-row">
                 <button class="sleep-pill-btn active" data-sound-preset="off">Off</button>
                 <button class="sleep-pill-btn" data-sound-preset="cozy">Cozy</button>
@@ -233,7 +296,7 @@
                 <div class="mix-row"><span class="mix-lbl">Soil Rustle</span><input type="range" id="mix-rustle" min="0" max="100" value="32"><span class="mix-val" id="mix-rustle-val">32%</span></div>
             </div>
 
-            <div class="sleep-sec-lbl">Sleep Timer (60s Fade) <span><span id="sleep-timer-status">Off</span><button class="sleep-extend-btn" id="btn-extend-sleep">+15m</button></span></div>
+            <div class="sleep-sec-lbl">Live Sleep Timer (60s Fade) <span><span id="sleep-timer-status">Off</span><button class="sleep-extend-btn" id="btn-extend-sleep">+15m</button></span></div>
             <div class="sleep-row">
                 <button class="sleep-pill-btn active" data-sleep-min="0">Off</button>
                 <button class="sleep-pill-btn" data-sleep-min="15">15m</button>
@@ -243,7 +306,7 @@
                 <button class="sleep-pill-btn" data-sleep-min="90">90m</button>
             </div>
 
-            <div class="sleep-sec-lbl">Bedside Visuals &amp; Auto-Camera Drift</div>
+            <div class="sleep-sec-lbl">Live Bedside Visuals &amp; Auto-Camera Drift</div>
             <div class="sleep-toggle-row">
                 <button class="sleep-toggle-btn" id="btn-night-dim">Red-Light Dim: Off</button>
                 <button class="sleep-toggle-btn" id="btn-auto-drift">Auto-Drift: Off</button>

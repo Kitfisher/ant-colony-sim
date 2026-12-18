@@ -1,4 +1,4 @@
-// File: /ant_colony_web/inspector.js | Version: 3.6.0
+// File: /ant_colony_web/inspector.js | Version: 3.6.1
 // Interactive Colony Cross-Section Inspector with caste lifespan, Sugar/Protein/Hydration telemetry,
 // corpse/prey inspection, and species micro-anatomy traits.
 

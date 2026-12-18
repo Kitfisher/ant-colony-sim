@@ -1,4 +1,4 @@
-// File: /ant_colony_web/game.js | Version: 3.6.0
+// File: /ant_colony_web/game.js | Version: 3.6.1
 // Main game loop, Sugar/Protein/Water feeding sub-bar, aging & necrophoresis mortality,
 // Colony Field Journal, 1-tap JSON Save Export/Import, live habitat weather & PWA registration.
 
@@ -145,7 +145,7 @@ class AntFarmGame {
             this.currentWx = this.wxService.getEffective(this.species, this.getSimSeasonKey(), this.manualRain);
             startupIdleReport = this.applyOfflineCatchUp(this.lastLoadedSavedAt, this.activeSlot);
             if (!startupIdleReport) {
-                showToast(`v3.6.0 Terrarium #${this.activeSlot}: ${this.species.name} ready!`);
+                showToast(`v3.6.1 Terrarium #${this.activeSlot}: ${this.species.name} ready!`);
             }
         }
 
@@ -155,12 +155,13 @@ class AntFarmGame {
         this.soundscape._applyVisualSleepStyles();
         this.soundscape.onTimerFinish = () => {
             this.saveColony(false);
-            this.isPaused = true;
-            this.sound.sleepQuiet = false;
+            const autoPause = !this.soundscape.bedtimeProfile || this.soundscape.bedtimeProfile.autoPauseOnEnd !== false;
+            if (autoPause) this.isPaused = true;
+            this.sound.sleepQuiet = this.soundscape.shouldSuppressClicks();
             this.soundscape.setAutoDrift(false);
             this._syncSpeedUI();
             this._syncSleepUI();
-            showToast("Sleep Timer finished — colony saved & resting.");
+            showToast(autoPause ? "Sleep Timer finished — colony saved & resting. Tap Stop Bedtime to resume." : "Sleep Timer faded out — colony still awake.");
         };
 
         this._syncSpeedUI();
@@ -323,23 +324,29 @@ class AntFarmGame {
         const sc = this.soundscape;
         if (!sc) return;
         const remStr = sc.formatRemaining();
+        const bar = document.getElementById("sleep-bar");
         const pill = document.getElementById("sleep-pill");
+        const stopFloat = document.getElementById("btn-stop-bedtime-float");
+        const showBar = !!remStr || sc.bedtimeActive;
+        if (bar) bar.classList.toggle("show", showBar);
         if (pill) {
             if (remStr) {
                 pill.textContent = sc.isFading ? `🌙 Fading ${remStr}` : `🌙 ${remStr}`;
-                pill.classList.add("show");
-            } else {
-                pill.classList.remove("show");
+            } else if (sc.bedtimeActive) {
+                pill.textContent = "🌙 Bedtime";
             }
         }
+        if (stopFloat) stopFloat.classList.toggle("hidden", !sc.bedtimeActive);
+
         const stEl = document.getElementById("sleep-timer-status");
         if (stEl) stEl.textContent = remStr ? (sc.isFading ? `Fading out (${remStr})` : `${remStr} left`) : "Off";
 
         const audBtn = document.getElementById("btn-audio");
         if (audBtn) {
-            const active = sc.preset !== "off" || !!remStr;
+            const active = sc.bedtimeActive || sc.preset !== "off" || !!remStr;
             audBtn.classList.toggle("sleep-on", active);
             if (remStr) audBtn.textContent = `${Math.ceil(sc.getRemainingMs() / 60000)}m`;
+            else if (sc.bedtimeActive) audBtn.textContent = "Bedtime";
             else if (sc.preset !== "off") audBtn.textContent = "Calm";
             else audBtn.textContent = this.sound.enabled ? "Audio" : "Mute";
         }
@@ -349,6 +356,44 @@ class AntFarmGame {
     _syncSleepUI() {
         const sc = this.soundscape;
         if (!sc) return;
+
+        // Primary Start / Stop Bedtime Mode buttons
+        const startBtn = document.getElementById("btn-quick-sleep");
+        const stopBtn = document.getElementById("btn-stop-bedtime");
+        if (startBtn) startBtn.classList.toggle("hidden", sc.bedtimeActive);
+        if (stopBtn) stopBtn.classList.toggle("hidden", !sc.bedtimeActive);
+        const ctaSum = document.getElementById("bedtime-cta-summary");
+        if (ctaSum) ctaSum.textContent = sc.formatBedtimeSummary();
+        const revSum = document.getElementById("bedtime-revert-summary");
+        if (revSum) revSum.textContent = sc.formatRevertSummary();
+
+        // Customize Bedtime Profile panel controls
+        const p = sc.getBedtimeProfile();
+        document.querySelectorAll(".cfg-pill[data-cfg-preset]").forEach((b) => {
+            b.classList.toggle("active", b.dataset.cfgPreset === p.preset);
+        });
+        document.querySelectorAll(".cfg-pill[data-cfg-timer]").forEach((b) => {
+            b.classList.toggle("active", Number(b.dataset.cfgTimer) === Number(p.timerMin));
+        });
+        document.querySelectorAll(".cfg-pill[data-cfg-speed]").forEach((b) => {
+            b.classList.toggle("active", Number(b.dataset.cfgSpeed) === Number(p.speedIdx));
+        });
+        const cDim = document.getElementById("cfg-dim-slider"), cDimVal = document.getElementById("cfg-dim-val");
+        if (cDim) cDim.value = String(Math.round((p.dimLevel || 0.62) * 100));
+        if (cDimVal) cDimVal.textContent = `${Math.round((p.dimLevel || 0.62) * 100)}%`;
+        const togMap = [
+            ["cfg-tog-dim",       `Red Dim: ${p.nightDim ? "On" : "Off"}`,                       !!p.nightDim],
+            ["cfg-tog-drift",     `Auto-Drift: ${p.autoDrift ? "On" : "Off"}`,                   !!p.autoDrift],
+            ["cfg-tog-zen",       `Zen Clean: ${p.zenClean ? "On" : "Off"}`,                     !!p.zenClean],
+            ["cfg-tog-quiet",     `Quiet Clicks: ${p.muteClicksInSleep ? "On" : "Off"}`,         !!p.muteClicksInSleep],
+            ["cfg-tog-autopause", `Pause Colony When Timer Ends: ${p.autoPauseOnEnd !== false ? "On" : "Off"}`, p.autoPauseOnEnd !== false]
+        ];
+        for (const [id, lbl, isOn] of togMap) {
+            const el = document.getElementById(id);
+            if (el) { el.textContent = lbl; el.classList.toggle("on", isOn); }
+        }
+
+        // Live controls
         const names = { off: "Off", cozy: "Cozy Mix", rain: "Gentle Rain", earth: "Earth Hum", crickets: "Night Crickets", custom: "Custom Mix" };
         const ps = document.getElementById("sleep-preset-status");
         if (ps) ps.textContent = names[sc.preset] || sc.preset;
@@ -939,7 +984,7 @@ class AntFarmGame {
 
     _buildSavePayload() {
         return {
-            v: "3.6.0", savedAt: Date.now(), speedScaleV34: true, speciesKey: this.speciesKey, speedIndex: this.speedIndex, wxMode: this.wxService.mode,
+            v: "3.6.1", savedAt: Date.now(), speedScaleV34: true, speciesKey: this.speciesKey, speedIndex: this.speedIndex, wxMode: this.wxService.mode,
             showPheromones: this.showPheromones, timeOfDay: this.timeOfDay, simSeasonIdx: this.simSeasonIdx, seasonDayCounter: this.seasonDayCounter,
             foodStored: this.foodStored, proteinStored: this.proteinStored, hydration: Number(this.hydration.toFixed(1)),
             fungusSize: this.fungusSize, aphidHoneydew: this.aphidHoneydew,
@@ -1369,20 +1414,99 @@ class AntFarmGame {
         document.getElementById("btn-open-sleep").addEventListener("click", () => { document.getElementById("logs-modal").classList.add("hidden"); openSleepModal(); });
         document.getElementById("btn-close-sleep").addEventListener("click", () => sleepModal.classList.add("hidden"));
 
+        const stopBedtimeAction = (closeModal = true) => {
+            this.sound.unlock();
+            this.soundscape.stopBedtimeMode(this);
+            this._syncSleepUI();
+            if (closeModal) sleepModal.classList.add("hidden");
+            showToast("Bedtime Mode stopped — previous configuration restored!");
+        };
+
         document.getElementById("btn-quick-sleep").addEventListener("click", () => {
             this.sound.unlock();
-            this.soundscape.setPreset("cozy");
-            this.soundscape.setNightDim(true);
-            this.soundscape.setAutoDrift(true);
-            this.soundscape.setZenClean(true);
-            this.soundscape.setMuteClicksInSleep(true);
-            this.soundscape.setSleepTimer(30);
-            this.driftYieldUntil = 0;
-            this.setSpeedIndex(0, false); // Gentle 0.5x Chill pace
+            this.soundscape.startBedtimeMode(this);
             this.badges.unlock("sleep_sanctuary", this);
+            this._syncSpeedUI();
             this._syncSleepUI();
             sleepModal.classList.add("hidden");
-            showToast("Bedtime Mode active — Cozy Mix + Auto-Drift + Red Dim + 30m. Sweet dreams!");
+            showToast(`Bedtime Mode active (${this.soundscape.formatBedtimeSummary()}). Sweet dreams!`);
+        });
+
+        document.getElementById("btn-stop-bedtime").addEventListener("click", () => stopBedtimeAction(true));
+        document.getElementById("btn-stop-bedtime-float").addEventListener("click", () => stopBedtimeAction(false));
+
+        const customPanel = document.getElementById("bedtime-custom-panel");
+        const toggleCustomBtn = document.getElementById("btn-toggle-custom");
+        toggleCustomBtn.addEventListener("click", () => {
+            const isHidden = customPanel.classList.toggle("hidden");
+            toggleCustomBtn.classList.toggle("open", !isHidden);
+            toggleCustomBtn.innerHTML = isHidden ? "Customize Bedtime &#9662;" : "Customize Bedtime &#9652;";
+        });
+
+        document.getElementById("btn-save-bedtime-now").addEventListener("click", () => {
+            this.soundscape.captureCurrentAsBedtimeProfile(this);
+            this._syncSleepUI();
+            showToast("Saved current live settings as your Bedtime Mode default!");
+        });
+
+        document.getElementById("btn-reset-bedtime-cfg").addEventListener("click", () => {
+            this.soundscape.resetBedtimeProfile();
+            this._syncSleepUI();
+            showToast("Bedtime Mode settings reset to factory defaults.");
+        });
+
+        document.querySelectorAll(".cfg-pill[data-cfg-preset]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const preset = btn.dataset.cfgPreset;
+                if (preset === "custom") {
+                    this.soundscape.updateBedtimeProfile({ preset: "custom", layers: Object.assign({}, this.soundscape.layers) });
+                } else {
+                    this.soundscape.updateBedtimeProfile({ preset });
+                }
+                this._syncSleepUI();
+            });
+        });
+
+        document.querySelectorAll(".cfg-pill[data-cfg-timer]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                this.soundscape.updateBedtimeProfile({ timerMin: Number(btn.dataset.cfgTimer) });
+                this._syncSleepUI();
+            });
+        });
+
+        document.querySelectorAll(".cfg-pill[data-cfg-speed]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                this.soundscape.updateBedtimeProfile({ speedIdx: Number(btn.dataset.cfgSpeed) });
+                this._syncSleepUI();
+            });
+        });
+
+        document.getElementById("cfg-dim-slider").addEventListener("input", (e) => {
+            this.soundscape.updateBedtimeProfile({ dimLevel: Number(e.target.value) / 100 });
+            document.getElementById("cfg-dim-val").textContent = `${e.target.value}%`;
+            this._syncSleepUI();
+        });
+
+        document.getElementById("cfg-tog-dim").addEventListener("click", () => {
+            this.soundscape.updateBedtimeProfile({ nightDim: !this.soundscape.bedtimeProfile.nightDim });
+            this._syncSleepUI();
+        });
+        document.getElementById("cfg-tog-drift").addEventListener("click", () => {
+            this.soundscape.updateBedtimeProfile({ autoDrift: !this.soundscape.bedtimeProfile.autoDrift });
+            this._syncSleepUI();
+        });
+        document.getElementById("cfg-tog-zen").addEventListener("click", () => {
+            this.soundscape.updateBedtimeProfile({ zenClean: !this.soundscape.bedtimeProfile.zenClean });
+            this._syncSleepUI();
+        });
+        document.getElementById("cfg-tog-quiet").addEventListener("click", () => {
+            this.soundscape.updateBedtimeProfile({ muteClicksInSleep: !this.soundscape.bedtimeProfile.muteClicksInSleep });
+            this._syncSleepUI();
+        });
+        document.getElementById("cfg-tog-autopause").addEventListener("click", () => {
+            const cur = this.soundscape.bedtimeProfile.autoPauseOnEnd !== false;
+            this.soundscape.updateBedtimeProfile({ autoPauseOnEnd: !cur });
+            this._syncSleepUI();
         });
 
         document.querySelectorAll(".sleep-pill-btn[data-sound-preset]").forEach((btn) => {
@@ -1534,7 +1658,7 @@ class AntFarmGame {
             speciesModal.classList.remove("hidden");
             showToast(`Terrarium #${this.activeSlot} cleared — choose a new Founding Queen!`);
         });
-        document.getElementById("btn-test-ping").addEventListener("click", () => { this.logger.logError("WebhookTest", "LOW", "TestPing", "Live Google Sheets sync verified from v3.6.0 PWA", "No stack"); logsModal.classList.add("hidden"); showToast("Test ping sent! Check Error_Log tab."); });
+        document.getElementById("btn-test-ping").addEventListener("click", () => { this.logger.logError("WebhookTest", "LOW", "TestPing", "Live Google Sheets sync verified from v3.6.1 PWA", "No stack"); logsModal.classList.add("hidden"); showToast("Test ping sent! Check Error_Log tab."); });
         document.getElementById("btn-export-csv").addEventListener("click", () => { this.logger.exportCSV(); logsModal.classList.add("hidden"); });
     }
 

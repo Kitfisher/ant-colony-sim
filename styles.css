@@ -1,4 +1,4 @@
-/* File: /ant_colony_web/styles.css | Version: 3.6.0 */
+/* File: /ant_colony_web/styles.css | Version: 3.6.1 */
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
 body {
     background: #14110f;
@@ -684,3 +684,140 @@ body.zen-clean #food-subbar,
 body.zen-clean #btn-snap,
 body.zen-clean #zoom-reset { opacity: 0.14; transition: opacity 0.55s ease; }
 body.zen-clean #sleep-pill { opacity: 0.42; }
+
+/* v3.6.1 Stop Bedtime Mode Floating Bar & Customizable Bedtime Profile Panel */
+#sleep-bar {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    gap: 5px;
+    z-index: 23;
+}
+#sleep-bar.show { display: flex; }
+#sleep-bar #sleep-pill {
+    position: static;
+    transform: none;
+    display: block;
+}
+#btn-stop-bedtime-float {
+    background: rgba(112, 39, 32, 0.92);
+    border: 1px solid #ff947d;
+    color: #fff0eb;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 9.6px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+#btn-stop-bedtime-float.hidden { display: none; }
+body.night-dim #sleep-bar { opacity: 0.72; }
+body.zen-clean #sleep-bar { opacity: 0.56; transition: opacity 0.45s ease; }
+body.zen-clean #sleep-bar:hover, body.zen-clean #sleep-bar:active { opacity: 0.98; }
+
+.log-action-btn.stop-bedtime-cta {
+    background: #6e2922;
+    border-color: #ff947d;
+    color: #fff2ee;
+    max-width: none;
+    margin-bottom: 6px;
+    line-height: 1.28;
+}
+.log-action-btn.hidden { display: none; }
+.cta-sub {
+    display: block;
+    font-size: 9.3px;
+    font-weight: 500;
+    opacity: 0.88;
+    margin-top: 2px;
+}
+.bedtime-cfg-bar {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 7px;
+}
+.bedtime-cfg-btn {
+    flex: 1;
+    padding: 6px 6px;
+    border-radius: 8px;
+    border: 1px solid #4e4670;
+    background: #252136;
+    color: #d6cff2;
+    font-size: 9.8px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+}
+.bedtime-cfg-btn.open { background: #362f57; border-color: #9e92ff; color: #f3f0ff; }
+.bedtime-cfg-btn.capture { background: #263b30; border-color: #6bc76b; color: #e2ffe2; }
+
+#bedtime-custom-panel {
+    background: #171421;
+    border: 1px solid #5a5087;
+    border-radius: 10px;
+    padding: 8px 9px;
+    margin-bottom: 8px;
+}
+#bedtime-custom-panel.hidden { display: none; }
+.cfg-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: #c7bfff;
+    margin-bottom: 6px;
+}
+.cfg-reset-btn {
+    border: 1px solid #6b4e4b;
+    background: #362322;
+    color: #f5cfc9;
+    border-radius: 5px;
+    padding: 2px 6px;
+    font-size: 8.8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.cfg-lbl {
+    font-size: 9.3px;
+    color: #b7b0cc;
+    font-weight: 600;
+    margin: 5px 0 3px 0;
+}
+.cfg-row { display: flex; gap: 3px; margin-bottom: 4px; }
+.cfg-pill {
+    flex: 1;
+    padding: 5px 2px;
+    border-radius: 6px;
+    border: 1px solid #464061;
+    background: #252133;
+    color: #dfd9f2;
+    font-size: 9.2px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+}
+.cfg-pill.active { background: #4a3f8c; border-color: #aba0ff; color: #fff; }
+.cfg-toggles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-top: 5px;
+}
+.cfg-tog {
+    padding: 5px 4px;
+    border-radius: 6px;
+    border: 1px solid #464061;
+    background: #252133;
+    color: #cfc8e6;
+    font-size: 9.2px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+}
+.cfg-tog.on { background: #2d4c3b; border-color: #7ee36f; color: #e9ffe6; }
+.cfg-tog.full { grid-column: 1 / -1; }

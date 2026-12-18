@@ -1,7 +1,8 @@
-// File: /ant_colony_web/soundscape.js | Version: 3.6.0
+// File: /ant_colony_web/soundscape.js | Version: 3.6.1
 // Zero-dependency Web Audio API procedural 4-Layer Sleep Soundscape Mixer
 // (Earth Hum, Gentle Rain, Night Crickets, Subtle Soil Rustle) with real-time GainNodes,
 // smooth 60-second Sleep Timer fade-out + +15m extend + Screen Wake Lock,
+// Customizable Bedtime Profile, Stop Bedtime Mode with full previous-configuration restore,
 // adjustable Red-Light Night Dimmer, Zen Clean View, Auto-Camera Drift preference, and Field Badges.
 
 const BADGES_STORAGE_KEY = "bat_ant_badges_v350";
@@ -12,6 +13,20 @@ const SOUNDSCAPE_PRESETS = {
     rain:     { label: "Gentle Rain",    earth: 0.30, rain: 0.85, crickets: 0.00, rustle: 0.15 },
     earth:    { label: "Earth Hum",      earth: 0.90, rain: 0.00, crickets: 0.00, rustle: 0.45 },
     crickets: { label: "Night Crickets", earth: 0.35, rain: 0.00, crickets: 0.78, rustle: 0.18 }
+};
+
+const DEFAULT_BEDTIME_PROFILE = {
+    preset: "cozy",
+    layers: { earth: 0.55, rain: 0.52, crickets: 0.40, rustle: 0.32 },
+    volume: 0.48,
+    timerMin: 30,
+    speedIdx: 0,           // 0 = 0.5x Chill, 1 = 1x Normal, -1 = Keep Current
+    nightDim: true,
+    dimLevel: 0.62,
+    autoDrift: true,
+    zenClean: true,
+    muteClicksInSleep: true,
+    autoPauseOnEnd: true
 };
 
 const FIELD_BADGES = [
@@ -28,6 +43,12 @@ const FIELD_BADGES = [
     { id: "full_rack",       icon: "🏛️", name: "Full Rack Curator",   desc: "Fill all 3 Terrarium Rack slots with living habitats." },
     { id: "sleep_sanctuary", icon: "🌙", name: "Night Watch",         desc: "Start a Sleep Sanctuary soundscape with a Sleep Timer." }
 ];
+
+function _cloneBedtimeProfile(src) {
+    const base = Object.assign({}, DEFAULT_BEDTIME_PROFILE, src || {});
+    base.layers = Object.assign({}, DEFAULT_BEDTIME_PROFILE.layers, (src && src.layers) || {});
+    return base;
+}
 
 class SleepSoundscapeEngine {
     constructor(soundEngine, logger) {
@@ -47,6 +68,11 @@ class SleepSoundscapeEngine {
         this.zenClean = !!savedPrefs.zenClean;
         this.autoDrift = !!savedPrefs.autoDrift;
         this.muteClicksInSleep = savedPrefs.muteClicksInSleep !== false;
+
+        // v3.6.1 Customizable Bedtime Mode Profile + Previous-Configuration Snapshot for Revert
+        this.bedtimeProfile = _cloneBedtimeProfile(savedPrefs.bedtimeProfile);
+        this.bedtimeActive = !!savedPrefs.bedtimeActive;
+        this.preBedtimeSnapshot = savedPrefs.preBedtimeSnapshot || null;
 
         this.masterGain = null;
         this.layerGains = { earth: null, rain: null, crickets: null, rustle: null };
@@ -79,9 +105,234 @@ class SleepSoundscapeEngine {
                 dimLevel: this.dimLevel,
                 zenClean: this.zenClean,
                 autoDrift: this.autoDrift,
-                muteClicksInSleep: this.muteClicksInSleep
+                muteClicksInSleep: this.muteClicksInSleep,
+                bedtimeProfile: this.bedtimeProfile,
+                bedtimeActive: this.bedtimeActive,
+                preBedtimeSnapshot: this.preBedtimeSnapshot
             }));
-        } catch (err) {}
+        } catch (err) {
+            if (this.logger) this.logger.logError("SleepSoundscape", "LOW", "PrefsSaveError", err.message, err.stack);
+        }
+    }
+
+    getBedtimeProfile() {
+        return this.bedtimeProfile;
+    }
+
+    updateBedtimeProfile(partial) {
+        try {
+            if (!partial || typeof partial !== "object") return;
+            const next = Object.assign({}, this.bedtimeProfile, partial);
+            if (partial.layers) {
+                next.layers = Object.assign({}, this.bedtimeProfile.layers, partial.layers);
+            } else if (partial.preset && SOUNDSCAPE_PRESETS[partial.preset]) {
+                const cfg = SOUNDSCAPE_PRESETS[partial.preset];
+                next.layers = { earth: cfg.earth, rain: cfg.rain, crickets: cfg.crickets, rustle: cfg.rustle };
+            }
+            next.dimLevel = Math.max(0.20, Math.min(0.90, Number(next.dimLevel) || 0.62));
+            next.volume = Math.max(0.05, Math.min(1.0, Number(next.volume) || 0.48));
+            next.timerMin = Math.max(0, Number(next.timerMin) || 0);
+            this.bedtimeProfile = next;
+            this._savePrefs();
+        } catch (err) {
+            if (this.logger) this.logger.logError("SleepSoundscape", "MEDIUM", "ProfileUpdateError", err.message, err.stack);
+        }
+    }
+
+    captureCurrentAsBedtimeProfile(game) {
+        try {
+            const p = this.bedtimeProfile;
+            const capturedTimer = this.timerDurationMin > 0 ? this.timerDurationMin : p.timerMin;
+            const capturedSpeed = (game && typeof game.speedIndex === "number" && game.speedIndex <= 1)
+                ? game.speedIndex
+                : p.speedIdx;
+            this.bedtimeProfile = _cloneBedtimeProfile({
+                preset: this.preset,
+                layers: Object.assign({}, this.layers),
+                volume: this.volume,
+                timerMin: capturedTimer,
+                speedIdx: capturedSpeed,
+                nightDim: this.nightDim,
+                dimLevel: this.dimLevel,
+                autoDrift: this.autoDrift,
+                zenClean: this.zenClean,
+                muteClicksInSleep: this.muteClicksInSleep,
+                autoPauseOnEnd: p.autoPauseOnEnd !== false
+            });
+            this._savePrefs();
+            return this.bedtimeProfile;
+        } catch (err) {
+            if (this.logger) this.logger.logError("SleepSoundscape", "MEDIUM", "ProfileCaptureError", err.message, err.stack);
+            return this.bedtimeProfile;
+        }
+    }
+
+    resetBedtimeProfile() {
+        this.bedtimeProfile = _cloneBedtimeProfile(DEFAULT_BEDTIME_PROFILE);
+        this._savePrefs();
+        return this.bedtimeProfile;
+    }
+
+    formatBedtimeSummary() {
+        const p = this.bedtimeProfile;
+        const pNames = { off: "Silent", cozy: "Cozy", rain: "Rain", earth: "Earth", crickets: "Crickets", custom: "Custom" };
+        const parts = [pNames[p.preset] || "Cozy"];
+        parts.push(p.timerMin > 0 ? `${p.timerMin}m` : "No Timer");
+        if (p.nightDim) parts.push(`Dim ${Math.round(p.dimLevel * 100)}%`);
+        if (p.autoDrift) parts.push("Drift");
+        if (p.zenClean) parts.push("Zen");
+        if (p.speedIdx === 0) parts.push("0.5x");
+        else if (p.speedIdx === 1) parts.push("1x");
+        return parts.join(" • ");
+    }
+
+    formatRevertSummary() {
+        const snap = this.preBedtimeSnapshot;
+        if (!snap) return "Restores normal daytime view, pace & audio";
+        const spdLabel = (typeof SPEED_PRESETS !== "undefined" && SPEED_PRESETS[snap.speedIndex])
+            ? SPEED_PRESETS[snap.speedIndex].label
+            : "1x";
+        const pNames = { off: "Audio Off", cozy: "Cozy", rain: "Rain", earth: "Earth", crickets: "Crickets", custom: "Custom" };
+        const parts = [
+            snap.isPaused ? "Paused" : spdLabel,
+            snap.nightDim ? `Dim ${Math.round((snap.dimLevel || 0.62) * 100)}%` : "Lights On",
+            pNames[snap.preset] || "Audio Off"
+        ];
+        if (!snap.zenClean) parts.push("Full HUD");
+        return `Reverts to: ${parts.join(" • ")}`;
+    }
+
+    startBedtimeMode(game) {
+        try {
+            // Capture pre-bedtime configuration only on initial entry so re-applying doesn't overwrite daytime state!
+            if (!this.bedtimeActive || !this.preBedtimeSnapshot) {
+                this.preBedtimeSnapshot = {
+                    preset: this.preset,
+                    layers: Object.assign({}, this.layers),
+                    volume: this.volume,
+                    nightDim: this.nightDim,
+                    dimLevel: this.dimLevel,
+                    zenClean: this.zenClean,
+                    autoDrift: this.autoDrift,
+                    muteClicksInSleep: this.muteClicksInSleep,
+                    speedIndex: game ? game.speedIndex : 1,
+                    isPaused: game ? !!game.isPaused : false,
+                    cam: game ? { scale: game.cam.scale, offsetX: game.cam.offsetX, offsetY: game.cam.offsetY } : { scale: 1.0, offsetX: 0, offsetY: 0 },
+                    sfxEnabled: game && game.sound ? !!game.sound.enabled : true
+                };
+            }
+
+            const p = this.bedtimeProfile;
+            this.setVolume(p.volume);
+            if (p.preset === "off") {
+                this.setPreset("off");
+            } else if (p.preset === "custom") {
+                this.layers = Object.assign({}, DEFAULT_BEDTIME_PROFILE.layers, p.layers || {});
+                this.preset = "custom";
+                this.preferredPreset = "custom";
+                if (!this.masterGain) this._startGraph();
+                else this._applyLayerGainsSmooth();
+            } else {
+                this.setPreset(p.preset);
+            }
+
+            this.setDimLevel(p.dimLevel);
+            this.setNightDim(!!p.nightDim);
+            this.setAutoDrift(!!p.autoDrift);
+            this.setZenClean(!!p.zenClean);
+            this.setMuteClicksInSleep(!!p.muteClicksInSleep);
+            this.setSleepTimer(p.timerMin, true);
+
+            if (game) {
+                game.driftYieldUntil = 0;
+                if (typeof p.speedIdx === "number" && p.speedIdx >= 0) {
+                    game.setSpeedIndex(p.speedIdx, false);
+                } else if (game.isPaused) {
+                    game.isPaused = false;
+                }
+            }
+
+            this.bedtimeActive = true;
+            this._savePrefs();
+            return true;
+        } catch (err) {
+            if (this.logger) this.logger.logError("SleepSoundscape", "MEDIUM", "StartBedtimeError", err.message, err.stack);
+            return false;
+        }
+    }
+
+    stopBedtimeMode(game) {
+        try {
+            const snap = this.preBedtimeSnapshot || {
+                preset: "off",
+                layers: Object.assign({}, DEFAULT_BEDTIME_PROFILE.layers),
+                volume: this.volume,
+                nightDim: false,
+                dimLevel: 0.62,
+                zenClean: false,
+                autoDrift: false,
+                muteClicksInSleep: true,
+                speedIndex: 1,
+                isPaused: false,
+                cam: { scale: 1.0, offsetX: 0, offsetY: 0 },
+                sfxEnabled: true
+            };
+
+            // Stop timer & wake lock first
+            this.setSleepTimer(0, true);
+
+            // Restore audio configuration
+            this.volume = typeof snap.volume === "number" ? snap.volume : 0.48;
+            this.layers = Object.assign({}, DEFAULT_BEDTIME_PROFILE.layers, snap.layers || {});
+            if (!snap.preset || snap.preset === "off") {
+                this.preset = "off";
+                this.stopAudio(false);
+            } else if (snap.preset === "custom") {
+                this.preset = "custom";
+                this.preferredPreset = "custom";
+                if (!this.masterGain) this._startGraph();
+                else this._applyLayerGainsSmooth();
+            } else {
+                this.setPreset(snap.preset);
+            }
+
+            // Restore visual & sleep toggles
+            this.dimLevel = typeof snap.dimLevel === "number" ? snap.dimLevel : 0.62;
+            this.nightDim = !!snap.nightDim;
+            this.zenClean = !!snap.zenClean;
+            this.autoDrift = !!snap.autoDrift;
+            this.muteClicksInSleep = snap.muteClicksInSleep !== false;
+            this._applyVisualSleepStyles();
+
+            // Restore game speed, pause state, SFX & camera framing
+            if (game) {
+                if (game.sound) {
+                    game.sound.enabled = snap.sfxEnabled !== false;
+                    game.sound.sleepQuiet = this.shouldSuppressClicks();
+                }
+                if (typeof snap.speedIndex === "number" && snap.speedIndex >= 0 && typeof SPEED_PRESETS !== "undefined" && snap.speedIndex < SPEED_PRESETS.length) {
+                    game.speedIndex = snap.speedIndex;
+                }
+                game.isPaused = !!snap.isPaused;
+                if (snap.cam && typeof snap.cam.scale === "number") {
+                    game.cam = {
+                        scale: snap.cam.scale,
+                        offsetX: snap.cam.offsetX || 0,
+                        offsetY: snap.cam.offsetY || 0
+                    };
+                    game._clampCamera();
+                }
+                game._syncSpeedUI();
+            }
+
+            this.bedtimeActive = false;
+            this.preBedtimeSnapshot = null;
+            this._savePrefs();
+            return true;
+        } catch (err) {
+            if (this.logger) this.logger.logError("SleepSoundscape", "MEDIUM", "StopBedtimeError", err.message, err.stack);
+            return false;
+        }
     }
 
     _ensureContext() {
@@ -103,7 +354,6 @@ class SleepSoundscapeEngine {
                 out[i] = last * 3.1;
             }
         } else {
-            // Warm Paul Kellet pink noise approximation (ultra-smooth for sleep!)
             let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
             for (let i = 0; i < length; i++) {
                 const white = Math.random() * 2 - 1;
@@ -117,7 +367,6 @@ class SleepSoundscapeEngine {
                 b6 = white * 0.115926;
             }
         }
-        // Seamless loop crossfade (zero clicks!)
         const fade = Math.min(2048, Math.floor(length * 0.05));
         for (let i = 0; i < fade; i++) {
             const t = i / fade;
@@ -241,6 +490,7 @@ class SleepSoundscapeEngine {
             if (presetName === "off") {
                 this.preset = "off";
                 this.stopAudio(false);
+                this._savePrefs();
                 return;
             }
             const cfg = SOUNDSCAPE_PRESETS[presetName];
@@ -442,7 +692,7 @@ class SleepSoundscapeEngine {
         }
     }
 
-    setSleepTimer(minutes) {
+    setSleepTimer(minutes, respectSilent = false) {
         this.timerDurationMin = Number(minutes) || 0;
         this.isFading = false;
         if (this.timerDurationMin <= 0) {
@@ -452,14 +702,14 @@ class SleepSoundscapeEngine {
         }
         this.timerEndAt = Date.now() + this.timerDurationMin * 60 * 1000;
         this.requestWakeLock();
-        if (this.preset === "off") {
+        if (!respectSilent && this.preset === "off") {
             this.setPreset(this.preferredPreset || "cozy");
         }
     }
 
     extendSleepTimer(addMinutes = 15) {
         if (!this.timerEndAt) {
-            this.setSleepTimer(addMinutes);
+            this.setSleepTimer(addMinutes, false);
             return;
         }
         this.isFading = false;
@@ -487,11 +737,11 @@ class SleepSoundscapeEngine {
     }
 
     isActiveSleepMode() {
-        return this.preset !== "off" || this.timerEndAt > 0 || this.nightDim;
+        return this.bedtimeActive || this.preset !== "off" || this.timerEndAt > 0 || this.nightDim;
     }
 
     shouldSuppressClicks() {
-        return this.muteClicksInSleep && (this.preset !== "off" || this.timerEndAt > 0);
+        return this.muteClicksInSleep && (this.bedtimeActive || this.preset !== "off" || this.timerEndAt > 0);
     }
 
     tick() {
@@ -507,7 +757,6 @@ class SleepSoundscapeEngine {
             if (typeof this.onTimerFinish === "function") this.onTimerFinish();
             return;
         }
-        // Smooth 60-second quadratic-exponential fade-out so silence arrives seamlessly!
         const fadeMs = this.fadeDurationSec * 1000;
         if (remMs <= fadeMs && this.masterGain && this.soundEngine.ctx) {
             this.isFading = true;
@@ -547,7 +796,6 @@ class FieldBadgeTracker {
         this.unlocked[id] = { at: new Date().toISOString().slice(0, 10) };
         this._save();
         game.addJournal(`Badge Unlocked: ${def.name} — ${def.desc}`);
-        // Stay completely peaceful & silent if user is falling asleep!
         if (!game.soundscape || !game.soundscape.isActiveSleepMode()) {
             showToast(`Badge Unlocked: ${def.name}!`);
             game.sound.playClick(640);

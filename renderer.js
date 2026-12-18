@@ -1,4 +1,4 @@
-// File: /ant_colony_web/renderer.js | Version: 3.6.0
+// File: /ant_colony_web/renderer.js | Version: 3.6.1
 // Dual-Perspective Macro Ant & Ecology Renderer:
 //  - True Side-Profile (Lateral) renderer for horizontal walking on surface & tunnel floors:
 //    6 articulated floor-planting legs (far/near depth shading, elevated bent knees, alternating tripod lift),

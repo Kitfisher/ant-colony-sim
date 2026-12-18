@@ -1,5 +1,5 @@
-// File: /ant_colony_web/sw.js | Version: 3.6.0
-const CACHE_NAME = "ant-colony-sim-v360";
+// File: /ant_colony_web/sw.js | Version: 3.6.1
+const CACHE_NAME = "ant-colony-sim-v361";
 const ASSETS = [
   "./",
   "./index.html",

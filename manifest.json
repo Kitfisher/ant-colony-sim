@@ -1,7 +1,7 @@
 {
   "name": "Autonomous Ant Colony Sim",
   "short_name": "Ant Colony",
-  "description": "Biologically authentic modular ant colony simulator (v3.6.0) with Sleep Sanctuary Pro: 4-Layer Live Soundscape Mixer (Earth Hum, Gentle Rain, Night Crickets, Subtle Soil Rustle), Bedtime Auto-Camera Drift across nest chambers, adjustable Red-Light Night Dimmer & Zen Clean View, smooth 60s fade-out Sleep Timer with +15m extend & Screen Wake Lock, 12 Myrmecology Field Badges across 3 Terrarium Rack slots, Offline Idle Catch-Up, 6-tier Speed Controls (0.5x to 16x Hyper), 1-Tap PNG Snapshot, and live Open-Meteo weather.",
+  "description": "Biologically authentic modular ant colony simulator (v3.6.1) with Sleep Sanctuary Pro: 1-tap Start & Stop Bedtime Mode (reverts cleanly to previous daytime speed, lighting, HUD, camera & audio), fully customizable Bedtime Mode Profile, live 4-Layer Procedural Mixer (Earth Hum, Gentle Rain, Night Crickets, Subtle Soil Rustle), Bedtime Auto-Camera Drift, adjustable Red-Light Dimmer & Zen Clean View, smooth 60s fade-out Sleep Timer (+15m extend & Wake Lock), 12 Field Badges across 3 Terrarium Rack slots, Offline Idle Catch-Up, and live Open-Meteo weather.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",

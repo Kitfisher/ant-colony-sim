@@ -1,4 +1,4 @@
-// File: /ant_colony_web/simulation.js | Version: 3.6.0
+// File: /ant_colony_web/simulation.js | Version: 3.6.1
 // Core simulation layer: Error/Change logging (Sheets webhook), procedural audio,
 // Organic Rounded SoilWorld with dangling roots, FoundingQueen, and aging/necrophoresis Ant agents.
 
@@ -15,14 +15,14 @@ function tileHash(c, r) {
 class ErrorAndChangeLogger {
     constructor(webhookUrl = "") {
         this.webhookUrl = webhookUrl;
-        this.errorLog = JSON.parse(localStorage.getItem("bat_ant_errors_v360") || "[]");
-        this.changeLog = JSON.parse(localStorage.getItem("bat_ant_changes_v360") || "[]");
+        this.errorLog = JSON.parse(localStorage.getItem("bat_ant_errors_v361") || "[]");
+        this.changeLog = JSON.parse(localStorage.getItem("bat_ant_changes_v361") || "[]");
         if (this.changeLog.length === 0) {
             this.logChange(
-                "3.6.0",
+                "3.6.1",
                 "/ant_colony_web/",
-                "Sleep Sanctuary Pro: 4-Layer Live Mixer, Auto-Camera Drift & Zen Clean View",
-                "Upgraded Sleep Sanctuary with live 4-layer ambient mixer sliders (Earth Hum, Gentle Rain, Night Crickets, Subtle Soil Rustle), adjustable Red-Light Dimmer depth (20%-90%), hypnotic Bedtime Auto-Camera Drift across nest chambers with polite touch-yield, Zen Clean HUD mode, and +15m quick timer extend."
+                "Stop Bedtime Mode (Previous Config Revert) & Customizable Bedtime Profile",
+                "Added 1-tap Stop Bedtime Mode (floating pill + Sleep Sanctuary button) that snapshots and restores previous daytime audio, Red-Light Dimmer, Zen Clean HUD, Auto-Drift, speed, pause state, and camera framing; added collapsible Customize Bedtime Settings panel and Save Current as Bedtime Default button."
             );
         }
         window.addEventListener("error", (e) => {
@@ -41,7 +41,7 @@ class ErrorAndChangeLogger {
             status: "Open"
         };
         this.errorLog.push(entry);
-        localStorage.setItem("bat_ant_errors_v360", JSON.stringify(this.errorLog.slice(-200)));
+        localStorage.setItem("bat_ant_errors_v361", JSON.stringify(this.errorLog.slice(-200)));
         this._sendToWebhook("Error_Log", entry);
     }
 
@@ -55,7 +55,7 @@ class ErrorAndChangeLogger {
             notes: String(notes).replace(/,/g, ";")
         };
         this.changeLog.push(entry);
-        localStorage.setItem("bat_ant_changes_v360", JSON.stringify(this.changeLog.slice(-100)));
+        localStorage.setItem("bat_ant_changes_v361", JSON.stringify(this.changeLog.slice(-100)));
         this._sendToWebhook("Change_Log", entry);
     }
 
@@ -81,7 +81,7 @@ class ErrorAndChangeLogger {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `ant_colony_v360_logs_${Date.now()}.csv`;
+        a.download = `ant_colony_v361_logs_${Date.now()}.csv`;
         a.click();
         URL.revokeObjectURL(url);
     }
